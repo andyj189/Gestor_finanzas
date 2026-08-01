@@ -1,0 +1,67 @@
+body{
+
+    background: linear-gradient(
+        135deg,
+        #d2d7df,
+        #cfcada
+    );
+
+}
+
+.card{
+
+    backdrop-filter: blur(15px);
+
+}
+
+.form-control{
+
+    border-radius:12px;
+
+}
+
+.btn{
+
+    border-radius:12px;
+
+}
+
+.btn-primary{
+
+    transition:.3s;
+
+}
+
+.btn-primary:hover{
+
+    transform:translateY(-2px);
+
+    box-shadow:0 10px 20px rgba(0,0,0,.2);
+
+}
+
+.card{
+
+    animation: aparecer .7s ease;
+
+}
+
+@keyframes aparecer{
+
+    from{
+
+        opacity:0;
+
+        transform:translateY(30px);
+
+    }
+
+    to{
+
+        opacity:1;
+
+        transform:translateY(0);
+
+    }
+
+}
