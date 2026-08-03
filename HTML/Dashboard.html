@@ -3,500 +3,451 @@
 
 <head>
 
-<meta charset="UTF-8">
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>FinanceFlow Dashboard</title>
-
-
-<!-- Bootstrap -->
-<link 
-href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" 
-rel="stylesheet">
-
-
-<!-- Iconos -->
-<link 
-href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" 
-rel="stylesheet">
-
-
-<!-- CSS propio -->
-<link rel="stylesheet" href="../CSS/dashboard.css">
-
-
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>FinanceFlow Dashboard</title>
+        <!-- Bootstrap -->
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
+        <!-- Iconos -->
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+        <!-- CSS propio -->
+        <link rel="stylesheet" href="../CSS/dashboard.css">
 </head>
 
-
 <body>
+        <div class="app">
+        <!-- ===========================
+                SIDEBAR
+        =========================== -->
+                
+                <aside class="sidebar" id="sidebar">
+                        
+                        
+                        <div class="brand">
+                                <div class="logo">
+                                        <i class="bi bi-gem"></i>
+                                </div>
 
+                               <div>
+                                        <h3>FinanceFlow</h3>
+                                        <span>
+                                                Smart Money
+                                        </span>
 
-<div class="app">
+                                </div>
+                        </div>
 
+                        <nav class="menu">
+                                
 
-<!-- ===========================
-        SIDEBAR
-=========================== -->
+                                <a class="menu-item active">
+                                        <i class="bi bi-grid-fill"></i>
+                                        Dashboard
+                                </a>
 
+                                <a class="menu-item">
+                                        <i class="bi bi-wallet2"></i>
+                                        Gastos
+                                </a>
 
-<aside class="sidebar">
 
+                                <a class="menu-item">
 
-<div class="brand">
+                                        <i class="bi bi-cash-stack"></i>
 
-<div class="logo">
+                                        Ingresos
 
-<i class="bi bi-gem"></i>
+                                </a>
 
-</div>
 
 
-<div>
+                                <a class="menu-item">
 
-<h3>
-FinanceFlow
-</h3>
+                                        <i class="bi bi-folder2-open"></i>
 
-<span>
-Smart Money
-</span>
+                                        Categorías
 
-</div>
+                                </a>
 
 
-</div>
 
+                                <a class="menu-item">
 
+                                        <i class="bi bi-graph-up-arrow"></i>
 
-<nav class="menu">
+                                        Reportes
 
+                                </a>
 
-<a class="menu-item active">
 
-<i class="bi bi-grid-fill"></i>
 
-Dashboard
+                                <a class="menu-item">
 
-</a>
+                                        <i class="bi bi-bullseye"></i>
 
+                                        Metas
 
-<a class="menu-item">
+                                </a>
 
-<i class="bi bi-wallet2"></i>
 
-Gastos
+                        </nav>
 
-</a>
 
 
+                        <div class="sidebar-footer">
 
-<a class="menu-item">
 
-<i class="bi bi-cash-stack"></i>
+                                <a class="menu-item">
 
-Ingresos
+                                        <i class="bi bi-gear"></i>
 
-</a>
+                                        Configuración
 
+                                </a>
 
 
-<a class="menu-item">
 
-<i class="bi bi-folder2-open"></i>
+                                <a class="menu-item logout">
 
-Categorías
+                                        <i class="bi bi-box-arrow-right"></i>
 
-</a>
+                                        Salir
 
+                                </a>
 
 
-<a class="menu-item">
+                        </div>
 
-<i class="bi bi-graph-up-arrow"></i>
 
-Reportes
+                </aside>
 
-</a>
+                <div id="sidebarOverlay" class="sidebar-overlay"></div>
 
 
 
-<a class="menu-item">
 
-<i class="bi bi-bullseye"></i>
 
-Metas
+                <!-- ===========================
+                CONTENIDO
+                =========================== -->
 
-</a>
 
+                <main class="content">
+                        
 
-</nav>
+                        <!-- NAVBAR -->
+                        <header class="topbar">
 
+                                <button id="menuToggle" class="menu-toggle" aria-label="Abrir menú">
+                                        <i class="bi bi-list"></i>
+                                </button>
 
+                                <div>
+                                        <h2>
+                                                Buenas noches, Andy 👋
+                                        </h2>
+                                        <p>
+                                                Aquí tienes el resumen de tus finanzas
+                                        </p>
+                                </div>
 
-<div class="sidebar-footer">
+                                <div class="user-area">
 
 
-<a class="menu-item">
+                                        <button class="notification">
 
-<i class="bi bi-gear"></i>
+                                                <i class="bi bi-bell"></i>
 
-Configuración
+                                        </button>
 
-</a>
 
 
+                                        <div class="profile">
 
-<a class="menu-item logout">
 
-<i class="bi bi-box-arrow-right"></i>
+                                                <div class="avatar">
 
-Salir
+                                                        A
 
-</a>
+                                                </div>
 
 
-</div>
+                                                <div>
 
+                                                        <strong>
 
-</aside>
+                                                                Andy
 
+                                                        </strong>
 
+                                                        <br>
 
+                                                        <small>
 
+                                                                Premium User
 
-<!-- ===========================
-        CONTENIDO
-=========================== -->
+                                                        </small>
 
+                                                </div>
 
-<main class="content">
 
+                                        </div>
 
 
-<!-- NAVBAR -->
+                                </div>
 
 
-<header class="topbar">
 
+                        </header>
 
-<div>
 
 
-<h2>
 
-Buenas noches, Andy 👋
 
-</h2>
+                        <!-- HERO -->
 
 
-<p>
+                        <section class="hero">
 
-Aquí tienes el resumen de tus finanzas
+                                <div class="hero-text">
 
-</p>
+                                        <span>
 
+                                                Patrimonio total
 
-</div>
+                                        </span>
 
 
+                                        <h1>
 
-<div class="user-area">
+                                                S/ 15,820.50
 
+                                        </h1>
 
-<button class="notification">
 
-<i class="bi bi-bell"></i>
+                                        <div class="growth">
 
-</button>
+                                                <i class="bi bi-arrow-up"></i>
 
+                                                18% este mes
 
+                                        </div>
 
-<div class="profile">
 
+                                </div>
 
-<div class="avatar">
 
-A
 
-</div>
+                                <div class="hero-icon">
 
+                                        <i class="bi bi-piggy-bank"></i>
 
-<div>
+                                </div>
 
-<strong>
 
-Andy
+                        </section>
 
-</strong>
-
-<br>
-
-<small>
-
-Premium User
-
-</small>
-
-</div>
-
-
-</div>
-
-
-</div>
-
-
-
-</header>
-
-
-
-
-
-<!-- HERO -->
-
-
-<section class="hero">
-
-<div class="hero-text">
-
-<span>
-
-Patrimonio total
-
-</span>
-
-
-<h1>
-
-S/ 15,820.50
-
-</h1>
-
-
-<div class="growth">
-
-<i class="bi bi-arrow-up"></i>
-
-18% este mes
-
-</div>
-
-
-</div>
-
-
-
-<div class="hero-icon">
-
-<i class="bi bi-piggy-bank"></i>
-
-</div>
-
-
-</section>
-
-<!-- ===========================
+                        <!-- ===========================
       TARJETAS FINANCIERAS
 =========================== -->
 
 
-<section class="finance-cards">
+                        <section class="finance-cards">
 
 
-<div class="finance-card balance">
+                                <div class="finance-card balance">
 
 
-<div class="card-header">
+                                        <div class="card-header">
 
-<div class="card-icon">
+                                                <div class="card-icon">
 
-<i class="bi bi-wallet2"></i>
+                                                        <i class="bi bi-wallet2"></i>
 
-</div>
+                                                </div>
 
 
-<span>
+                                                <span>
 
-Saldo Actual
+                                                        Saldo Actual
 
-</span>
+                                                </span>
 
 
-</div>
+                                        </div>
 
 
 
-<h2>
+                                        <h2>
 
-S/ 15,820.50
+                                                S/ 15,820.50
 
-</h2>
+                                        </h2>
 
 
-<div class="card-footer">
+                                        <div class="card-footer">
 
-<i class="bi bi-arrow-up"></i>
+                                                <i class="bi bi-arrow-up"></i>
 
-12.5% este mes
+                                                12.5% este mes
 
-</div>
+                                        </div>
 
 
-</div>
+                                </div>
 
 
 
 
 
-<div class="finance-card income">
+                                <div class="finance-card income">
 
 
-<div class="card-header">
+                                        <div class="card-header">
 
-<div class="card-icon">
+                                                <div class="card-icon">
 
-<i class="bi bi-cash-coin"></i>
+                                                        <i class="bi bi-cash-coin"></i>
 
-</div>
+                                                </div>
 
 
-<span>
+                                                <span>
 
-Ingresos
+                                                        Ingresos
 
-</span>
+                                                </span>
 
 
-</div>
+                                        </div>
 
 
 
-<h2>
+                                        <h2>
 
-S/ 8,500.00
+                                                S/ 8,500.00
 
-</h2>
+                                        </h2>
 
 
 
-<div class="card-footer">
+                                        <div class="card-footer">
 
-<i class="bi bi-graph-up-arrow"></i>
+                                                <i class="bi bi-graph-up-arrow"></i>
 
-+8.2%
+                                                +8.2%
 
-</div>
+                                        </div>
 
 
-</div>
+                                </div>
 
 
 
 
 
-<div class="finance-card expense">
+                                <div class="finance-card expense">
 
 
-<div class="card-header">
+                                        <div class="card-header">
 
 
-<div class="card-icon">
+                                                <div class="card-icon">
 
-<i class="bi bi-credit-card"></i>
+                                                        <i class="bi bi-credit-card"></i>
 
-</div>
+                                                </div>
 
 
-<span>
+                                                <span>
 
-Gastos
+                                                        Gastos
 
-</span>
+                                                </span>
 
 
-</div>
+                                        </div>
 
 
 
-<h2>
+                                        <h2>
 
-S/ 2,680.40
+                                                S/ 2,680.40
 
-</h2>
+                                        </h2>
 
 
 
-<div class="card-footer danger">
+                                        <div class="card-footer danger">
 
-<i class="bi bi-arrow-down"></i>
+                                                <i class="bi bi-arrow-down"></i>
 
-15% utilizado
+                                                15% utilizado
 
-</div>
+                                        </div>
 
 
-</div>
+                                </div>
 
 
 
 
 
-<div class="finance-card saving">
+                                <div class="finance-card saving">
 
 
-<div class="card-header">
+                                        <div class="card-header">
 
 
-<div class="card-icon">
+                                                <div class="card-icon">
 
-<i class="bi bi-piggy-bank"></i>
+                                                        <i class="bi bi-piggy-bank"></i>
 
-</div>
+                                                </div>
 
 
-<span>
+                                                <span>
 
-Ahorro
+                                                        Ahorro
 
-</span>
+                                                </span>
 
 
-</div>
+                                        </div>
 
 
 
-<h2>
+                                        <h2>
 
-S/ 5,200.00
+                                                S/ 5,200.00
 
-</h2>
+                                        </h2>
 
 
 
-<div class="card-footer">
+                                        <div class="card-footer">
 
-<i class="bi bi-star"></i>
+                                                <i class="bi bi-star"></i>
 
-Meta 75%
+                                                Meta 75%
 
-</div>
+                                        </div>
 
 
-</div>
+                                </div>
 
 
 
-</section>
+                        </section>
 
 
 
-</main>
+                </main>
 
 
-</div>
+        </div>
 
+        <script src="../JS/script.js"></script>
 
 
 </body>
