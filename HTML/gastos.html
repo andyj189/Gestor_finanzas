@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gastos</title>
+    <link rel="stylesheet" href="../CSS/styles.css">
+</head>
+<body>
+    <main class="contenedor-gastos">
+
+    <section class="encabezado">
+
+        <div>
+
+            <h1>Gestión de Gastos</h1>
+
+            <p>Administra todos tus gastos.</p>
+
+        </div>
+
+        <button id="btnNuevoGasto">
+
+            Nuevo Gasto
+
+        </button>
+
+    </section>
+
+
+    <!-- ========================= -->
+
+    <!-- FILTROS -->
+
+    <!-- ========================= -->
+
+    <section class="filtros">
+
+        <input
+            type="text"
+            placeholder="Buscar gasto..."
+            id="buscar">
+
+
+        <select id="filtroCategoria">
+
+            <option value="">Todas las categorías</option>
+
+        </select>
+
+
+        <input
+            type="date"
+            id="fechaFiltro">
+
+    </section>
+
+
+
+    <!-- ========================= -->
+
+    <!-- TABLA -->
+
+    <!-- ========================= -->
+
+    <section class="tabla-gastos">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>ID</th>
+
+                    <th>Categoría</th>
+
+                    <th>Descripción</th>
+
+                    <th>Monto</th>
+
+                    <th>Fecha</th>
+
+                    <th>Acciones</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody id="listaGastos">
+
+                <!-- Aquí se agregarán los gastos -->
+
+            </tbody>
+
+        </table>
+
+    </section>
+
+</main>
+
+<!-- ========================= -->
+<!-- MODAL NUEVO GASTO -->
+<!-- ========================= -->
+ <div
+    class="modal"
+    id="modalGasto">
+
+    <div class="modal-contenido">
+
+        <h2>
+
+            Registrar Gasto
+
+        </h2>
+
+        <form id="formGasto">
+
+            <div>
+
+                <label>
+
+                    Categoría
+
+                </label>
+
+                <select
+                    id="categoria"
+                    required>
+
+                </select>
+
+            </div>
+
+
+            <div>
+
+                <label>
+
+                    Descripción
+
+                </label>
+
+                <input
+                    type="text"
+                    id="descripcion"
+                    required>
+
+            </div>
+
+
+            <div>
+
+                <label>
+
+                    Monto
+
+                </label>
+
+                <input
+                    type="number"
+                    id="monto"
+                    step="0.01"
+                    required>
+
+            </div>
+
+
+            <div>
+
+                <label>
+
+                    Fecha
+
+                </label>
+
+                <input
+                    type="date"
+                    id="fecha"
+                    required>
+
+            </div>
+
+
+            <div>
+
+                <button
+                    type="submit">
+
+                    Guardar
+
+                </button>
+
+                <button
+                    type="button"
+                    id="cerrarModal">
+
+                    Cancelar
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+</body>
+</html>

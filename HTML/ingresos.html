@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ingresos</title>
+    <link rel="stylesheet" href="../CSS/styles.css">
+</head>
+<body>
+    <main class="contenedor-ingresos">
+
+    <!-- ========================= -->
+    <!-- ENCABEZADO -->
+    <!-- ========================= -->
+
+    <section class="encabezado">
+
+        <div>
+
+            <h1>Gestión de Ingresos</h1>
+
+            <p>
+                Administra todos tus ingresos.
+            </p>
+
+        </div>
+
+        <button id="btnNuevoIngreso">
+
+            Nuevo Ingreso
+
+        </button>
+
+    </section>
+
+    <!-- ========================= -->
+    <!-- FILTROS -->
+    <!-- ========================= -->
+
+    <section class="filtros">
+
+        <input
+            type="text"
+            id="buscarIngreso"
+            placeholder="Buscar ingreso...">
+
+        <select id="filtroCategoria">
+
+            <option value="">Todas las categorías</option>
+
+            <!-- Las categorías se cargarán desde la BD -->
+
+        </select>
+
+        <input
+            type="date"
+            id="fechaFiltro">
+
+    </section>
+
+    <!-- ========================= -->
+    <!-- TABLA -->
+    <!-- ========================= -->
+
+    <section class="tabla-ingresos">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>ID</th>
+
+                    <th>Categoría</th>
+
+                    <th>Descripción</th>
+
+                    <th>Monto</th>
+
+                    <th>Fecha</th>
+
+                    <th>Acciones</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody id="listaIngresos">
+
+                <!-- Aquí se cargarán los ingresos -->
+
+            </tbody>
+
+        </table>
+
+    </section>
+
+</main>
+
+    <!-- ========================================= -->
+<!-- MODAL NUEVO INGRESO -->
+<!-- ========================================= -->
+
+<div class="modal" id="modalIngreso">
+
+    <div class="modal-contenido">
+
+        <h2>Registrar Ingreso</h2>
+
+        <form id="formIngreso">
+
+            <div>
+
+                <label for="categoriaIngreso">
+
+                    Categoría
+
+                </label>
+
+                <select
+                    id="categoriaIngreso"
+                    required>
+
+                    <!-- Se llenará desde FastAPI -->
+
+                </select>
+
+            </div>
+
+
+            <div>
+
+                <label for="descripcionIngreso">
+
+                    Descripción
+
+                </label>
+
+                <input
+                    type="text"
+                    id="descripcionIngreso"
+                    placeholder="Ej. Pago de sueldo"
+                    required>
+
+            </div>
+
+
+            <div>
+
+                <label for="montoIngreso">
+
+                    Monto
+
+                </label>
+
+                <input
+                    type="number"
+                    id="montoIngreso"
+                    step="0.01"
+                    placeholder="0.00"
+                    required>
+
+            </div>
+
+
+            <div>
+
+                <label for="fechaIngreso">
+
+                    Fecha
+
+                </label>
+
+                <input
+                    type="date"
+                    id="fechaIngreso"
+                    required>
+
+            </div>
+
+
+            <div class="acciones-modal">
+
+                <button
+                    type="submit">
+
+                    Guardar
+
+                </button>
+
+                <button
+                    type="button"
+                    id="cerrarModalIngreso">
+
+                    Cancelar
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+</body>
+</html>

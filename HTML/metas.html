@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metas</title>
+    <link rel="stylesheet" href="../CSS/styles.css">
+</head>
+<body>
+    <main class="contenedor-metas">
+
+    <!-- ========================= -->
+    <!-- ENCABEZADO -->
+    <!-- ========================= -->
+
+    <section class="encabezado">
+
+        <div>
+
+            <h1>Metas de Ahorro</h1>
+
+            <p>
+                Organiza y controla el progreso de tus objetivos financieros.
+            </p>
+
+        </div>
+
+        <button id="btnNuevaMeta">
+
+            Nueva Meta
+
+        </button>
+
+    </section>
+
+    <!-- ========================= -->
+    <!-- BUSCADOR -->
+    <!-- ========================= -->
+
+    <section class="busqueda">
+
+        <input
+            type="text"
+            id="buscarMeta"
+            placeholder="Buscar meta...">
+
+    </section>
+
+    <!-- ========================= -->
+    <!-- TARJETAS -->
+    <!-- ========================= -->
+
+    <section
+        class="contenedor-tarjetas"
+        id="listaMetas">
+
+        <!-- Las metas se cargarán aquí desde JavaScript -->
+
+    </section>
+
+</main>
+
+<div
+    class="modal"
+    id="modalMeta">
+
+    <div class="modal-contenido">
+
+        <h2>
+
+            Nueva Meta
+
+        </h2>
+
+        <form id="formMeta">
+
+            <div>
+
+                <label>
+
+                    Nombre
+
+                </label>
+
+                <input
+                    type="text"
+                    id="nombreMeta"
+                    placeholder="Ej. Comprar Laptop"
+                    required>
+
+            </div>
+
+            <div>
+
+                <label>
+
+                    Monto Objetivo
+
+                </label>
+
+                <input
+                    type="number"
+                    id="montoMeta"
+                    step="0.01"
+                    placeholder="0.00"
+                    required>
+
+            </div>
+
+            <div>
+
+                <label>
+
+                    Ahorrado Inicial
+
+                </label>
+
+                <input
+                    type="number"
+                    id="ahorradoMeta"
+                    step="0.01"
+                    value="0">
+
+            </div>
+
+            <div>
+
+                <label>
+
+                    Fecha límite
+
+                </label>
+
+                <input
+                    type="date"
+                    id="fechaLimite">
+
+            </div>
+
+            <div class="acciones-modal">
+
+                <button
+                    type="submit">
+
+                    Guardar
+
+                </button>
+
+                <button
+                    type="button"
+                    id="cerrarModalMeta">
+
+                    Cancelar
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+</body>
+</html>
