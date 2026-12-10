@@ -1,0 +1,114 @@
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models.goal import Goal, GoalContribution
+from app.schemas.goal import (
+    GoalContributionCreate,
+    GoalCreate,
+    GoalUpdate,
+)
+
+
+def create_goal(db: Session, user_id: int, payload: GoalCreate) -> Goal:
+    goal = Goal(
+        user_id=user_id,
+        name=payload.name.strip(),
+        description=payload.description.strip(),
+        target_amount=payload.target_amount,
+        current_amount=0,
+        deadline=payload.deadline,
+        status="activa",
+    )
+    db.add(goal)
+    db.commit()
+    db.refresh(goal)
+    return goal
+
+
+def list_goals(db: Session, user_id: int) -> list[Goal]:
+    statement = (
+        select(Goal)
+        .where(Goal.user_id == user_id)
+        .order_by(Goal.status, Goal.deadline.asc(), Goal.id.desc())
+    )
+    return list(db.scalars(statement).all())
+
+
+def get_goal(db: Session, user_id: int, goal_id: int) -> Goal | None:
+    return db.scalar(
+        select(Goal).where(
+            Goal.id == goal_id,
+            Goal.user_id == user_id,
+        )
+    )
+
+
+def update_goal(
+    db: Session,
+    user_id: int,
+    goal_id: int,
+    payload: GoalUpdate,
+) -> Goal:
+    goal = get_goal(db, user_id, goal_id)
+    if goal is None:
+        raise LookupError("Meta no encontrada")
+
+    if payload.name is not None:
+        goal.name = payload.name
+    if payload.description is not None:
+        goal.description = payload.description
+    if payload.target_amount is not None:
+        goal.target_amount = payload.target_amount
+    if payload.deadline is not None:
+        goal.deadline = payload.deadline
+
+    goal.status = (
+        "completada"
+        if goal.current_amount >= goal.target_amount
+        else "activa"
+    )
+    db.commit()
+    db.refresh(goal)
+    return goal
+
+
+def delete_goal(db: Session, user_id: int, goal_id: int) -> None:
+    goal = get_goal(db, user_id, goal_id)
+    if goal is None:
+        raise LookupError("Meta no encontrada")
+    db.delete(goal)
+    db.commit()
+
+
+def add_goal_contribution(
+    db: Session,
+    user_id: int,
+    goal_id: int,
+    payload: GoalContributionCreate,
+) -> tuple[Goal, GoalContribution]:
+    goal = get_goal(db, user_id, goal_id)
+    if goal is None:
+        raise LookupError("Meta no encontrada")
+
+    contribution = GoalContribution(
+        goal_id=goal.id,
+        amount=payload.amount,
+        contribution_date=payload.contribution_date,
+        description=payload.description.strip(),
+    )
+    db.add(contribution)
+    goal.current_amount = goal.current_amount + payload.amount
+    goal.status = (
+        "completada"
+        if goal.current_amount >= goal.target_amount
+        else "activa"
+    )
+
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    db.refresh(goal)
+    db.refresh(contribution)
+    return goal, contribution

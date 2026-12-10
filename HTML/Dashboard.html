@@ -40,18 +40,18 @@
                         <nav class="menu">
                                 
 
-                                <a class="menu-item active">
+                                <a href="Dashboard.html" class="menu-item active">
                                         <i class="bi bi-grid-fill"></i>
                                         Dashboard
                                 </a>
 
-                                <a class="menu-item">
+                                <a href="gastos.html" class="menu-item">
                                         <i class="bi bi-wallet2"></i>
                                         Gastos
                                 </a>
 
 
-                                <a class="menu-item">
+                                <a href="ingresos.html" class="menu-item">
 
                                         <i class="bi bi-cash-stack"></i>
 
@@ -61,7 +61,7 @@
 
 
 
-                                <a class="menu-item">
+                                <a href="categorias.html" class="menu-item">
 
                                         <i class="bi bi-folder2-open"></i>
 
@@ -71,7 +71,7 @@
 
 
 
-                                <a class="menu-item">
+                                <a href="reportes.html" class="menu-item">
 
                                         <i class="bi bi-graph-up-arrow"></i>
 
@@ -81,7 +81,7 @@
 
 
 
-                                <a class="menu-item">
+                                <a href="metas.html" class="menu-item">
 
                                         <i class="bi bi-bullseye"></i>
 
@@ -97,7 +97,7 @@
                         <div class="sidebar-footer">
 
 
-                                <a class="menu-item">
+                                <a href="configuracion.html" class="menu-item">
 
                                         <i class="bi bi-gear"></i>
 
@@ -107,7 +107,7 @@
 
 
 
-                                <a class="menu-item logout">
+                                <a href="login.html" class="menu-item logout">
 
                                         <i class="bi bi-box-arrow-right"></i>
 
@@ -143,7 +143,7 @@
                                 </button>
 
                                 <div>
-                                        <h2>
+                                        <h2 id="dashboardWelcome">
                                                 Buenas noches, Andy 👋
                                         </h2>
                                         <p>
@@ -174,7 +174,7 @@
 
                                                 <div>
 
-                                                        <strong>
+                                                        <strong id="dashboardUserName">
 
                                                                 Andy
 
@@ -218,7 +218,7 @@
                                         </span>
 
 
-                                        <h1>
+                                        <h1 id="dashboardPatrimonio">
 
                                                 S/ 15,820.50
 
@@ -278,7 +278,7 @@
 
 
 
-                                        <h2>
+                                        <h2 id="dashboardSaldoActual">
 
                                                 S/ 15,820.50
 
@@ -323,7 +323,7 @@
 
 
 
-                                        <h2>
+                                        <h2 id="dashboardIngresos">
 
                                                 S/ 8,500.00
 
@@ -370,7 +370,7 @@
 
 
 
-                                        <h2>
+                                        <h2 id="dashboardGastos">
 
                                                 S/ 2,680.40
 
@@ -417,7 +417,7 @@
 
 
 
-                                        <h2>
+                                        <h2 id="dashboardAhorro">
 
                                                 S/ 5,200.00
 
@@ -447,6 +447,8 @@
 
         </div>
 
+        <script src="../JS/data.js"></script>
+        <script src="../JS/api.js"></script>
         <script src="../JS/script.js"></script>
 
 

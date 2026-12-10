@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reportes</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../CSS/dashboard.css">
+</head>
+<body>
+    <div class="container py-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="fw-bold">Reportes</h1>
+                <p class="text-muted mb-0">Resumen de tus finanzas</p>
+            </div>
+            <a href="Dashboard.html" class="btn btn-outline-primary">Volver al dashboard</a>
+        </div>
+
+        <div class="row g-4" id="reportCards">
+            <div class="col-md-3">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body">
+                        <h6 class="text-muted">Ingresos</h6>
+                        <h3 id="reportIngresos">S/ 0.00</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body">
+                        <h6 class="text-muted">Gastos</h6>
+                        <h3 id="reportGastos">S/ 0.00</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body">
+                        <h6 class="text-muted">Ahorro</h6>
+                        <h3 id="reportAhorro">S/ 0.00</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body">
+                        <h6 class="text-muted">Saldo</h6>
+                        <h3 id="reportSaldo">S/ 0.00</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../JS/data.js"></script>
+    <script src="../JS/api.js"></script>
+    <script src="../JS/reportes.js"></script>
+</body>
+</html>

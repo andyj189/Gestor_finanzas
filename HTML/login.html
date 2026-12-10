@@ -8,14 +8,13 @@
     <link rel="stylesheet" href="../CSS/styles.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
 </head>
-<body>
-    <body class="bg-light">
+<body class="bg-light">
 
 <div class="container">
 
     <div class="row justify-content-center align-items-center vh-100">
 
-        <div class="col-lg-5 col-md-7">
+        <div class="col-lg-6 col-md-8">
 
             <div class="card shadow-lg border-0 rounded-4">
 
@@ -30,56 +29,74 @@
                         </h2>
 
                         <p class="text-muted">
-                            Ingresa tus datos para acceder
+                            Gestiona tus ingresos y gastos
                         </p>
                     </div>
+
                     <div class="d-grid gap-2 d-md-flex mb-4">
-                        <button class="btn btn-primary flex-fill">
+                        <button id="loginTab" type="button" class="btn btn-primary flex-fill">
                             Iniciar Sesión
                         </button>
 
-                        <button class="btn btn-outline-primary flex-fill">
+                        <button id="registerTab" type="button" class="btn btn-outline-primary flex-fill">
                             Registrarse
                         </button>
-
                     </div>
 
-                    <form>
+                    <div id="loginMessage" class="mb-3"></div>
 
+                    <form id="loginForm" novalidate>
                         <div class="mb-3">
-
-                            <label class="form-label">
-                                Correo o Usuario
-                            </label>
-
+                            <label class="form-label" for="loginIdentifier">Correo electrónico</label>
                             <input
-                                type="email"
+                                id="loginIdentifier"
+                                type="text"
                                 class="form-control form-control-lg"
-                                placeholder="Ingresa tu correo">
-
+                                placeholder="Ingresa tu correo electrónico">
                         </div>
 
                         <div class="mb-4">
-
-                            <label class="form-label">
-                                Contraseña
-                            </label>
-
+                            <label class="form-label" for="loginPassword">Contraseña</label>
                             <input
+                                id="loginPassword"
                                 type="password"
                                 class="form-control form-control-lg"
                                 placeholder="Ingresa tu contraseña">
-
                         </div>
 
                         <div class="d-grid">
-
-                            <button class="btn btn-primary btn-lg">
-
+                            <button type="submit" class="btn btn-primary btn-lg">
                                 <i class="bi bi-box-arrow-in-right"></i>
-
                                 Iniciar Sesión
+                            </button>
+                        </div>
+                    </form>
 
+                    <form id="registerForm" class="d-none" novalidate>
+                        <div class="mb-3">
+                            <label class="form-label" for="registerName">Nombre completo</label>
+                            <input id="registerName" type="text" class="form-control form-control-lg" placeholder="Tu nombre completo">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="registerEmail">Correo electrónico</label>
+                            <input id="registerEmail" type="email" class="form-control form-control-lg" placeholder="ejemplo@correo.com">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="registerPassword">Contraseña</label>
+                            <input id="registerPassword" type="password" class="form-control form-control-lg" placeholder="Crea tu contraseña">
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label" for="registerConfirmPassword">Confirmar contraseña</label>
+                            <input id="registerConfirmPassword" type="password" class="form-control form-control-lg" placeholder="Repite tu contraseña">
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-person-plus"></i>
+                                Crear cuenta
                             </button>
                         </div>
                     </form>
@@ -89,8 +106,9 @@
     </div>
 </div>
 
-</body>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../JS/data.js"></script>
+<script src="../JS/api.js"></script>
+<script src="../JS/login.js"></script>
 </body>
 </html>
