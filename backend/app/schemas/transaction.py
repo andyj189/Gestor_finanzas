@@ -6,6 +6,14 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 
 TransactionType = Literal["ingreso", "gasto"]
+PaymentMethod = Literal[
+    "efectivo",
+    "tarjeta_debito",
+    "tarjeta_credito",
+    "transferencia",
+    "billetera_digital",
+    "otro",
+]
 
 
 class TransactionCreate(BaseModel):
@@ -13,11 +21,18 @@ class TransactionCreate(BaseModel):
     type: TransactionType
     amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
     description: str = Field(default="", max_length=255)
+    payment_method: PaymentMethod = "otro"
+    notes: str = Field(default="", max_length=500)
     transaction_date: date
 
     @field_validator("description")
     @classmethod
     def clean_description(cls, value: str) -> str:
+        return value.strip()
+
+    @field_validator("notes")
+    @classmethod
+    def clean_notes(cls, value: str) -> str:
         return value.strip()
 
 
@@ -26,11 +41,18 @@ class TransactionUpdate(BaseModel):
     type: TransactionType | None = None
     amount: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
     description: str | None = Field(default=None, max_length=255)
+    payment_method: PaymentMethod | None = None
+    notes: str | None = Field(default=None, max_length=500)
     transaction_date: date | None = None
 
     @field_validator("description")
     @classmethod
     def clean_description(cls, value: str | None) -> str | None:
+        return value.strip() if value is not None else None
+
+    @field_validator("notes")
+    @classmethod
+    def clean_notes(cls, value: str | None) -> str | None:
         return value.strip() if value is not None else None
 
     @model_validator(mode="after")
@@ -42,6 +64,8 @@ class TransactionUpdate(BaseModel):
                 self.type,
                 self.amount,
                 self.description,
+                self.payment_method,
+                self.notes,
                 self.transaction_date,
             )
         ):
@@ -58,6 +82,8 @@ class TransactionRead(BaseModel):
     type: TransactionType
     amount: Decimal
     description: str
+    payment_method: PaymentMethod
+    notes: str
     transaction_date: date
     created_at: datetime
     updated_at: datetime

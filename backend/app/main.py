@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.routers.auth import router as auth_router
+from app.routers.budgets import router as budgets_router
 from app.routers.categories import router as categories_router
 from app.routers.transactions import router as transactions_router
 from app.routers.dashboard import router as dashboard_router
@@ -16,6 +17,7 @@ app = FastAPI(
 )
 
 app.include_router(auth_router)
+app.include_router(budgets_router)
 app.include_router(categories_router)
 app.include_router(transactions_router)
 app.include_router(dashboard_router)
