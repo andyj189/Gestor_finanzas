@@ -22,6 +22,8 @@ def validate_category(
     )
     if category is None:
         raise LookupError("Categoría no encontrada")
+    if not category.is_active:
+        raise ValueError("La categoría está inactiva")
     if category.type != transaction_type:
         raise ValueError("El tipo no coincide con la categoría")
     return category
@@ -40,6 +42,8 @@ def create_transaction(
         amount=payload.amount,
         description=payload.description,
         transaction_date=payload.transaction_date,
+        payment_method=payload.payment_method,
+        notes=payload.notes,
     )
     db.add(transaction)
     db.commit()
@@ -108,7 +112,8 @@ def update_transaction(
         else transaction.category_id
     )
     new_type = payload.type if payload.type is not None else transaction.type
-    validate_category(db, user_id, new_category_id, new_type)
+    if new_category_id != transaction.category_id or new_type != transaction.type:
+        validate_category(db, user_id, new_category_id, new_type)
 
     if payload.category_id is not None:
         transaction.category_id = payload.category_id
@@ -120,6 +125,10 @@ def update_transaction(
         transaction.description = payload.description
     if payload.transaction_date is not None:
         transaction.transaction_date = payload.transaction_date
+    if payload.payment_method is not None:
+        transaction.payment_method = payload.payment_method
+    if payload.notes is not None:
+        transaction.notes = payload.notes
 
     db.commit()
     db.refresh(transaction)

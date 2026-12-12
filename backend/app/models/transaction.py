@@ -10,6 +10,7 @@ from sqlalchemy import (
     Numeric,
     String,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -41,6 +42,18 @@ class Transaction(Base):
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2, asdecimal=True), nullable=False)
     description: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     transaction_date: Mapped[date] = mapped_column(Date, nullable=False)
+    payment_method: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default="otro",
+        server_default=text("'otro'"),
+    )
+    notes: Mapped[str] = mapped_column(
+        String(500),
+        nullable=False,
+        default="",
+        server_default=text("''"),
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,
