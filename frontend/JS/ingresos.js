@@ -1,15 +1,22 @@
 document.addEventListener('DOMContentLoaded', async () => {
   if (!getAuthToken()) {
-    window.location.href = 'login.html';
+    window.location.assign('login.html');
     return;
   }
 
-  const formIngreso = document.getElementById('formIngreso');
-  const listaIngresos = document.getElementById('listaIngresos');
-  const categoriaIngreso = document.getElementById('categoriaIngreso');
-  const filtroCategoria = document.getElementById('filtroCategoria');
-  const fechaFiltro = document.getElementById('fechaFiltro');
-  let categoryOptions = [];
+  const form = document.getElementById('formIngreso');
+  const rows = document.getElementById('listaIngresos');
+  const modal = document.getElementById('modalIngreso');
+  const categorySelect = document.getElementById('categoriaIngreso');
+  const categoryFilter = document.getElementById('filtroCategoria');
+  const dateFilter = document.getElementById('fechaFiltro');
+  const searchInput = document.getElementById('buscarIngreso');
+  const submitButton = document.getElementById('incomeSubmit');
+  const formTitle = document.getElementById('incomeFormTitle');
+  let categories = [];
+  let incomes = [];
+  let editingIncomeId = null;
+  let isSaving = false;
 
   try {
     const profile = await getCurrentProfileApi();
@@ -17,95 +24,228 @@ document.addEventListener('DOMContentLoaded', async () => {
   } catch (error) {
     clearAuthToken();
     clearCurrentUser();
-    window.location.href = 'login.html';
+    window.location.assign('login.html');
     return;
   }
 
-  async function renderCategoriaOptions() {
-    const categories = await getCategoriesApi('ingreso');
-    categoryOptions = categories;
-    const options = categories
-      .map((category) => `<option value="${category.id}">${category.name}</option>`)
-      .join('');
-
-    categoriaIngreso.innerHTML = `<option value="">Seleccione categoría</option>${options}`;
-    filtroCategoria.innerHTML = `<option value="">Todas las categorías</option>${options}`;
+  function setTableMessage(message) {
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    cell.colSpan = 7;
+    cell.className = 'ff-table-message';
+    cell.textContent = message;
+    row.appendChild(cell);
+    rows.replaceChildren(row);
   }
 
-  async function renderIngresos() {
+  function addActionButton(cell, label, action, id, style) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `btn btn-sm btn-${style}`;
+    button.dataset.action = action;
+    button.dataset.id = String(id);
+    button.textContent = label;
+    cell.appendChild(button);
+  }
+
+  function renderIncomes() {
+    const query = searchInput.value.trim().toLocaleLowerCase();
+    const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
+    const visibleIncomes = incomes.filter((income) => {
+      const categoryName = categoryNames.get(income.category_id) || '';
+      return [
+        income.description,
+        income.notes,
+        categoryName,
+      ].some((value) => String(value || '').toLocaleLowerCase().includes(query));
+    });
+
+    if (visibleIncomes.length === 0) {
+      setTableMessage(query || categoryFilter.value || dateFilter.value
+        ? 'No se encontraron ingresos para los filtros seleccionados.'
+        : 'Aún no tienes ingresos registrados.');
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    visibleIncomes.forEach((income) => {
+      const row = document.createElement('tr');
+      [
+        income.transaction_date,
+        income.description || 'Sin descripción',
+        categoryNames.get(income.category_id) || 'Categoría desactivada',
+        income.payment_method.replaceAll('_', ' '),
+        income.notes || '—',
+        formatMoney(Number(income.amount)),
+      ].forEach((value) => {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.appendChild(cell);
+      });
+
+      const actions = document.createElement('td');
+      const actionGroup = document.createElement('div');
+      actionGroup.className = 'ff-category-actions';
+      addActionButton(actionGroup, 'Editar', 'edit', income.id, 'outline-primary');
+      addActionButton(actionGroup, 'Eliminar', 'delete', income.id, 'outline-danger');
+      actions.appendChild(actionGroup);
+      row.appendChild(actions);
+      fragment.appendChild(row);
+    });
+    rows.replaceChildren(fragment);
+  }
+
+  async function loadIncomes() {
+    setTableMessage('Cargando ingresos...');
     try {
       const page = await getTransactionsApi({
         transaction_type: 'ingreso',
-        category_id: filtroCategoria.value || undefined,
-        date_from: fechaFiltro?.value || undefined,
-        date_to: fechaFiltro?.value || undefined,
+        category_id: categoryFilter.value || undefined,
+        date_from: dateFilter.value || undefined,
+        date_to: dateFilter.value || undefined,
         limit: 100,
       });
-
-      const categoryNames = new Map(categoryOptions.map((item) => [item.id, item.name]));
-      listaIngresos.innerHTML = page.items.map((income) => `
-        <tr>
-          <td>${income.id}</td>
-          <td>${categoryNames.get(income.category_id) || 'Sin categoría'}</td>
-          <td>${income.description || 'Sin descripción'}</td>
-          <td>${formatMoney(Number(income.amount))}</td>
-          <td>${income.transaction_date}</td>
-          <td><button type="button" class="btn btn-sm btn-outline-danger" data-income-id="${income.id}">Eliminar</button></td>
-        </tr>
-      `).join('');
-
-      listaIngresos.querySelectorAll('[data-income-id]').forEach((button) => {
-        button.addEventListener('click', async () => {
-          if (!confirm('¿Eliminar este ingreso?')) return;
-          try {
-            await deleteTransactionApi(Number(button.dataset.incomeId));
-            await renderIngresos();
-          } catch (error) {
-            alert(error.message);
-          }
-        });
-      });
+      incomes = page.items;
+      renderIncomes();
     } catch (error) {
-      listaIngresos.innerHTML = `<tr><td colspan="6" class="text-danger">${error.message}</td></tr>`;
+      incomes = [];
+      setTableMessage(`No se pudieron cargar los ingresos: ${error.message}`);
+      showAppToast(error.message, 'error');
     }
   }
 
-  formIngreso?.addEventListener('submit', async (event) => {
+  function setCategoryOptions(select, options, placeholder) {
+    select.replaceChildren(new Option(placeholder, ''));
+    options.forEach((category) => {
+      select.add(new Option(category.name, String(category.id)));
+    });
+  }
+
+  function resetForm() {
+    form.reset();
+    editingIncomeId = null;
+    formTitle.textContent = 'Registrar ingreso';
+    submitButton.textContent = 'Guardar ingreso';
+    setCategoryOptions(
+      categorySelect,
+      categories.filter((category) => category.is_active),
+      'Seleccione categoría',
+    );
+    document.getElementById('fechaIngreso').value = new Date().toISOString().slice(0, 10);
+  }
+
+  function openForm(income = null) {
+    resetForm();
+    if (income) {
+      editingIncomeId = income.id;
+      const category = categories.find((item) => item.id === income.category_id);
+      if (category && !category.is_active) {
+        categorySelect.add(new Option(`${category.name} (desactivada)`, String(category.id)));
+      }
+      categorySelect.value = String(income.category_id);
+      document.getElementById('descripcionIngreso').value = income.description || '';
+      document.getElementById('montoIngreso').value = income.amount;
+      document.getElementById('fechaIngreso').value = income.transaction_date;
+      document.getElementById('metodoPagoIngreso').value = income.payment_method;
+      document.getElementById('notasIngreso').value = income.notes || '';
+      formTitle.textContent = 'Editar ingreso';
+      submitButton.textContent = 'Guardar cambios';
+    }
+    modal.style.display = 'flex';
+    categorySelect.focus();
+  }
+
+  function closeForm() {
+    modal.style.display = 'none';
+    resetForm();
+  }
+
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (isSaving || !form.reportValidity()) return;
 
     const payload = {
-      category_id: Number(categoriaIngreso.value),
+      category_id: Number(categorySelect.value),
       type: 'ingreso',
       description: document.getElementById('descripcionIngreso').value.trim(),
       amount: document.getElementById('montoIngreso').value,
       transaction_date: document.getElementById('fechaIngreso').value,
+      payment_method: document.getElementById('metodoPagoIngreso').value,
+      notes: document.getElementById('notasIngreso').value.trim(),
     };
 
-    if (!payload.category_id || !payload.amount || !payload.transaction_date) {
+    isSaving = true;
+    submitButton.disabled = true;
+    try {
+      if (editingIncomeId) {
+        await updateTransactionApi(editingIncomeId, payload);
+        showAppToast('Ingreso actualizado correctamente.');
+      } else {
+        await createTransactionApi(payload);
+        showAppToast('Ingreso registrado correctamente.');
+      }
+      closeForm();
+      await loadIncomes();
+    } catch (error) {
+      showAppToast(error.message, 'error');
+    } finally {
+      isSaving = false;
+      submitButton.disabled = false;
+    }
+  });
+
+  rows.addEventListener('click', async (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const income = incomes.find((item) => item.id === Number(button.dataset.id));
+    if (!income) return;
+
+    if (button.dataset.action === 'edit') {
+      openForm(income);
       return;
     }
 
-    try {
-      await createTransactionApi(payload);
-      formIngreso.reset();
-      document.getElementById('modalIngreso').style.display = 'none';
-      await renderIngresos();
-    } catch (error) {
-      alert(error.message);
+    if (button.dataset.action === 'delete'
+      && await confirmAppAction('Este ingreso se eliminará de forma permanente.')) {
+      button.disabled = true;
+      try {
+        await deleteTransactionApi(income.id);
+        showAppToast('Ingreso eliminado correctamente.');
+        await loadIncomes();
+      } catch (error) {
+        showAppToast(error.message, 'error');
+      } finally {
+        button.disabled = false;
+      }
     }
   });
 
-  filtroCategoria?.addEventListener('change', renderIngresos);
-  fechaFiltro?.addEventListener('change', renderIngresos);
-
-  document.getElementById('btnNuevoIngreso')?.addEventListener('click', () => {
-    document.getElementById('modalIngreso').style.display = 'block';
+  categoryFilter.addEventListener('change', loadIncomes);
+  dateFilter.addEventListener('change', loadIncomes);
+  searchInput.addEventListener('input', renderIncomes);
+  document.getElementById('btnNuevoIngreso').addEventListener('click', () => openForm());
+  document.getElementById('incomeCancel').addEventListener('click', closeForm);
+  modal.addEventListener('click', (event) => {
+    if (event.target === modal) closeForm();
   });
 
-  document.getElementById('cerrarModalIngreso')?.addEventListener('click', () => {
-    document.getElementById('modalIngreso').style.display = 'none';
-  });
+  try {
+    categories = await getCategoriesApi('ingreso', true);
+    setCategoryOptions(
+      categorySelect,
+      categories.filter((category) => category.is_active),
+      'Seleccione categoría',
+    );
+    setCategoryOptions(categoryFilter, categories, 'Todas las categorías');
+    resetForm();
+    await loadIncomes();
+  } catch (error) {
+    setTableMessage(`No se pudieron cargar las categorías: ${error.message}`);
+    showAppToast(error.message, 'error');
+  }
 
-  await renderCategoriaOptions();
-  await renderIngresos();
+  if (new URLSearchParams(window.location.search).get('action') === 'new') {
+    openForm();
+    window.history.replaceState(null, '', window.location.pathname);
+  }
 });
