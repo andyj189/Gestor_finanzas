@@ -1,6 +1,6 @@
-﻿document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', async () => {
   if (!getAuthToken()) {
-    window.location.href = 'login.html';
+    window.location.assign('login.html');
     return;
   }
 
@@ -8,13 +8,17 @@
   const listaGastos = document.getElementById('listaGastos');
   const selectCategoria = document.getElementById('categoria');
   const filtroCategoria = document.getElementById('filtroCategoria');
-  const resumenCategoriaSeleccionada = document.getElementById('categoriaSeleccionadaResumen');
   const resumenCategorias = document.getElementById('resumenCategoriasGasto');
   const usarFechaActual = document.getElementById('usarFechaActual');
   const fechaInput = document.getElementById('fecha');
   const fechaContainer = document.getElementById('fechaPersonalizadaContainer');
+  const modal = document.getElementById('modalGasto');
+  const submitButton = formGasto.querySelector('[type="submit"]');
   let editingExpenseId = null;
-  let categoryOptions = [];
+  let activeCategories = [];
+  let allCategories = [];
+  let visibleExpenses = [];
+  let isSaving = false;
 
   try {
     const profile = await getCurrentProfileApi();
@@ -22,49 +26,102 @@
   } catch (error) {
     clearAuthToken();
     clearCurrentUser();
-    window.location.href = 'login.html';
+    window.location.assign('login.html');
     return;
   }
 
   function setDefaultDate() {
-    const today = new Date().toISOString().slice(0, 10);
-    if (fechaInput) fechaInput.value = today;
+    if (fechaInput) fechaInput.value = new Date().toISOString().slice(0, 10);
   }
 
   function toggleCustomDate() {
-    const useCurrent = usarFechaActual && usarFechaActual.checked;
-    if (fechaContainer) fechaContainer.classList.toggle('d-none', useCurrent);
+    const useCurrent = Boolean(usarFechaActual?.checked);
+    fechaContainer?.classList.toggle('d-none', useCurrent);
     if (useCurrent) setDefaultDate();
   }
 
-  async function renderCategoryOptions() {
-    categoryOptions = await getCategoriesApi('gasto');
-    const options = categoryOptions.map((category) => `<option value="${category.id}">${category.name}</option>`).join('');
-    if (selectCategoria) selectCategoria.innerHTML = `<option value="">Seleccione categoría</option>${options}`;
-    if (filtroCategoria) filtroCategoria.innerHTML = `<option value="">Todas las categorías</option>${options}`;
+  function replaceCategoryOptions(select, options, placeholder) {
+    if (!select) return;
+    select.replaceChildren(new Option(placeholder, ''));
+    options.forEach((category) => {
+      const option = new Option(category.name, String(category.id));
+      select.add(option);
+    });
+  }
+
+  async function loadCategories() {
+    allCategories = await getCategoriesApi('gasto', true);
+    activeCategories = allCategories.filter((category) => category.is_active);
+    replaceCategoryOptions(selectCategoria, activeCategories, 'Seleccione categoría');
+    replaceCategoryOptions(filtroCategoria, allCategories, 'Todas las categorías');
+  }
+
+  function createTableCell(value) {
+    const cell = document.createElement('td');
+    cell.textContent = value;
+    return cell;
+  }
+
+  function createActionButton(label, action, id, style) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `btn btn-sm btn-${style}`;
+    button.dataset.action = action;
+    button.dataset.id = String(id);
+    button.textContent = label;
+    return button;
   }
 
   async function renderCategorySummary() {
     if (!resumenCategorias) return;
-    try {
-      const charts = await getDashboardChartsApi();
-      const totals = new Map(charts.expenses_by_category.map((item) => [item.category_id, item.total]));
 
-      resumenCategorias.innerHTML = categoryOptions.map((category) => {
-        const gastado = Number(totals.get(category.id) || 0);
-        return `
-          <div class="budget-card success">
-            <div class="budget-header">
-              <span class="budget-name">${category.name}</span>
-              <span class="budget-badge">Gastado</span>
-            </div>
-            <div class="budget-amount">${formatMoney(gastado)}</div>
-            <span class="budget-meta">Presupuesto: Pendiente de implementar</span>
-          </div>
-        `;
-      }).join('');
+    try {
+      const monthStart = `${new Date().toISOString().slice(0, 7)}-01`;
+      const [charts, budgets] = await Promise.all([
+        getDashboardChartsApi(),
+        getBudgetsApi({ month_start: monthStart }),
+      ]);
+      const spentByCategory = new Map(
+        charts.expenses_by_category.map((item) => [item.category_id, item.total]),
+      );
+      const budgetByCategory = new Map(budgets.map((item) => [item.category_id, item]));
+      const fragment = document.createDocumentFragment();
+
+      activeCategories.forEach((category) => {
+        const spent = Number(spentByCategory.get(category.id) || 0);
+        const budget = budgetByCategory.get(category.id);
+        const card = document.createElement('article');
+        card.className = `budget-card${budget && spent > Number(budget.amount) ? ' danger' : ' success'}`;
+        const header = document.createElement('div');
+        header.className = 'budget-header';
+        const name = document.createElement('span');
+        name.className = 'budget-name';
+        name.textContent = category.name;
+        const badge = document.createElement('span');
+        badge.className = 'budget-badge';
+        badge.textContent = budget ? 'Presupuesto mensual' : 'Sin presupuesto';
+        header.append(name, badge);
+        const spentLabel = document.createElement('div');
+        spentLabel.className = 'budget-amount';
+        spentLabel.textContent = formatMoney(spent);
+        const limitLabel = document.createElement('span');
+        limitLabel.className = 'budget-meta';
+        limitLabel.textContent = budget
+          ? `Límite: ${formatMoney(Number(budget.amount))} · Disponible: ${formatMoney(Number(budget.remaining_amount))}`
+          : 'Crea un presupuesto para controlar esta categoría.';
+        card.append(header, spentLabel, limitLabel);
+        fragment.appendChild(card);
+      });
+
+      if (activeCategories.length === 0) {
+        const message = document.createElement('p');
+        message.className = 'ff-table-message';
+        message.textContent = 'Crea o activa categorías de gasto para ver su resumen.';
+        fragment.appendChild(message);
+      }
+      resumenCategorias.replaceChildren(fragment);
     } catch (error) {
-      resumenCategorias.innerHTML = `<div class="alert alert-danger">${error.message}</div>`;
+      showAppToast(`No se pudo actualizar el resumen de presupuestos: ${error.message}`, 'error');
     }
   }
 
@@ -75,115 +132,172 @@
         limit: 100,
       };
       if (filtroCategoria?.value) params.category_id = filtroCategoria.value;
+      const dateFilter = document.getElementById('fechaFiltro')?.value;
+      if (dateFilter) {
+        params.date_from = dateFilter;
+        params.date_to = dateFilter;
+      }
 
       const page = await getTransactionsApi(params);
-      const categoryNames = new Map(categoryOptions.map((item) => [item.id, item.name]));
+      visibleExpenses = page.items;
+      const categoryNames = new Map(allCategories.map((item) => [item.id, item.name]));
+      const fragment = document.createDocumentFragment();
 
-      listaGastos.innerHTML = page.items.map((gasto) => `
-        <tr>
-          <td>${gasto.id}</td>
-          <td>${categoryNames.get(gasto.category_id) || 'Sin categoría'}</td>
-          <td>${gasto.description || 'Sin descripción'}</td>
-          <td>${formatMoney(Number(gasto.amount))}</td>
-          <td>${gasto.transaction_date}</td>
-          <td>
-            <button type="button" class="btn btn-sm btn-outline-primary me-2" data-action="edit" data-id="${gasto.id}">Editar</button>
-            <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete" data-id="${gasto.id}">Eliminar</button>
-          </td>
-        </tr>
-      `).join('');
+      if (page.items.length === 0) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 8;
+        cell.className = 'ff-table-message';
+        cell.textContent = 'No hay gastos para los filtros seleccionados.';
+        row.appendChild(cell);
+        listaGastos.replaceChildren(row);
+        return;
+      }
 
-      listaGastos.querySelectorAll('button[data-action]').forEach((button) => {
-        button.addEventListener('click', async () => {
-          const id = Number(button.dataset.id);
-          const action = button.dataset.action;
+      page.items.forEach((expense) => {
+        const row = document.createElement('tr');
+        [
+          String(expense.id),
+          categoryNames.get(expense.category_id) || 'Sin categoría',
+          expense.description || 'Sin descripción',
+          formatMoney(Number(expense.amount)),
+          expense.transaction_date,
+          expense.payment_method.replaceAll('_', ' '),
+          expense.notes || '—',
+        ].forEach((value) => row.appendChild(createTableCell(value)));
 
-          if (action === 'delete') {
-            if (!confirm('¿Eliminar este gasto?')) return;
-            try {
-              await deleteTransactionApi(id);
-              await renderGastos();
-              await renderCategorySummary();
-            } catch (error) {
-              alert(error.message);
-            }
-            return;
-          }
-
-          if (action === 'edit') {
-            const expense = page.items.find((item) => item.id === id);
-            if (!expense) return;
-            editingExpenseId = id;
-            selectCategoria.value = expense.category_id;
-            document.getElementById('descripcion').value = expense.description || '';
-            document.getElementById('monto').value = expense.amount;
-            fechaInput.value = expense.transaction_date;
-            usarFechaActual.checked = false;
-            fechaContainer.classList.remove('d-none');
-            document.getElementById('modalGasto').style.display = 'block';
-          }
-        });
+        const actions = document.createElement('td');
+        actions.append(
+          createActionButton('Editar', 'edit', expense.id, 'outline-primary'),
+          createActionButton('Eliminar', 'delete', expense.id, 'outline-danger'),
+        );
+        row.appendChild(actions);
+        fragment.appendChild(row);
       });
+      listaGastos.replaceChildren(fragment);
     } catch (error) {
-      listaGastos.innerHTML = `<tr><td colspan="6" class="text-danger">${error.message}</td></tr>`;
+      visibleExpenses = [];
+      const row = document.createElement('tr');
+      const cell = createTableCell(`No se pudieron cargar los gastos: ${error.message}`);
+      cell.colSpan = 8;
+      row.appendChild(cell);
+      listaGastos.replaceChildren(row);
     }
   }
 
-  formGasto?.addEventListener('submit', async (event) => {
+  function openExpenseForm(expense = null) {
+    editingExpenseId = expense?.id || null;
+    formGasto.reset();
+    replaceCategoryOptions(selectCategoria, activeCategories, 'Seleccione categoría');
+
+    if (expense) {
+      const category = allCategories.find((item) => item.id === expense.category_id);
+      if (category && !category.is_active) {
+        selectCategoria.add(new Option(`${category.name} (desactivada)`, String(category.id)));
+      }
+      selectCategoria.value = String(expense.category_id);
+      document.getElementById('descripcion').value = expense.description || '';
+      document.getElementById('monto').value = expense.amount;
+      fechaInput.value = expense.transaction_date;
+      document.getElementById('metodoPago').value = expense.payment_method;
+      document.getElementById('notasGasto').value = expense.notes || '';
+      if (usarFechaActual) usarFechaActual.checked = false;
+      fechaContainer?.classList.remove('d-none');
+    } else {
+      setDefaultDate();
+      if (usarFechaActual) usarFechaActual.checked = true;
+      toggleCustomDate();
+    }
+    modal.style.display = 'flex';
+  }
+
+  function closeExpenseForm() {
+    modal.style.display = 'none';
+    formGasto.reset();
+    editingExpenseId = null;
+    setDefaultDate();
+  }
+
+  formGasto.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (isSaving || !formGasto.reportValidity()) return;
 
     const payload = {
       category_id: Number(selectCategoria.value),
       type: 'gasto',
       description: document.getElementById('descripcion').value.trim(),
       amount: document.getElementById('monto').value,
-      transaction_date: usarFechaActual.checked ? new Date().toISOString().slice(0, 10) : fechaInput.value,
+      transaction_date: usarFechaActual?.checked
+        ? new Date().toISOString().slice(0, 10)
+        : fechaInput.value,
+      payment_method: document.getElementById('metodoPago').value,
+      notes: document.getElementById('notasGasto').value.trim(),
     };
 
-    if (!payload.category_id || !payload.amount || !payload.transaction_date) return;
-
+    isSaving = true;
+    submitButton.disabled = true;
+    submitButton.textContent = 'Guardando...';
     try {
       if (editingExpenseId) {
         await updateTransactionApi(editingExpenseId, payload);
+        showAppToast('Gasto actualizado correctamente.');
       } else {
         await createTransactionApi(payload);
+        showAppToast('Gasto registrado correctamente.');
       }
-
-      formGasto.reset();
-      editingExpenseId = null;
-      setDefaultDate();
-      usarFechaActual.checked = true;
-      toggleCustomDate();
-      document.getElementById('modalGasto').style.display = 'none';
-      await renderGastos();
-      await renderCategorySummary();
+      closeExpenseForm();
+      await Promise.all([renderGastos(), renderCategorySummary()]);
     } catch (error) {
-      alert(error.message);
+      showAppToast(error.message, 'error');
+    } finally {
+      isSaving = false;
+      submitButton.disabled = false;
+      submitButton.textContent = 'Guardar';
+    }
+  });
+
+  listaGastos.addEventListener('click', async (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const id = Number(button.dataset.id);
+
+    if (button.dataset.action === 'edit') {
+      const expense = visibleExpenses.find((item) => item.id === id);
+      if (expense) openExpenseForm(expense);
+      return;
+    }
+
+    if (button.dataset.action === 'delete'
+      && await confirmAppAction('Este gasto se eliminará de forma permanente.')) {
+      button.disabled = true;
+      try {
+        await deleteTransactionApi(id);
+        showAppToast('Gasto eliminado correctamente.');
+        await Promise.all([renderGastos(), renderCategorySummary()]);
+      } catch (error) {
+        showAppToast(error.message, 'error');
+      } finally {
+        button.disabled = false;
+      }
     }
   });
 
   filtroCategoria?.addEventListener('change', renderGastos);
+  document.getElementById('fechaFiltro')?.addEventListener('change', renderGastos);
   usarFechaActual?.addEventListener('change', toggleCustomDate);
-  selectCategoria?.addEventListener('change', () => {});
-
-  document.getElementById('btnNuevoGasto')?.addEventListener('click', () => {
-    editingExpenseId = null;
-    formGasto.reset();
-    setDefaultDate();
-    usarFechaActual.checked = true;
-    toggleCustomDate();
-    document.getElementById('modalGasto').style.display = 'block';
-  });
-
-  document.getElementById('cerrarModal')?.addEventListener('click', () => {
-    document.getElementById('modalGasto').style.display = 'none';
-    editingExpenseId = null;
-  });
+  document.getElementById('btnNuevoGasto')?.addEventListener('click', () => openExpenseForm());
+  document.getElementById('cerrarModal')?.addEventListener('click', closeExpenseForm);
 
   setDefaultDate();
-  usarFechaActual.checked = true;
-  toggleCustomDate();
-  await renderCategoryOptions();
-  await renderGastos();
-  await renderCategorySummary();
+  try {
+    await loadCategories();
+    await Promise.all([renderGastos(), renderCategorySummary()]);
+  } catch (error) {
+    showAppToast(error.message, 'error');
+  }
+
+  if (new URLSearchParams(window.location.search).get('action') === 'new') {
+    openExpenseForm();
+    window.history.replaceState(null, '', window.location.pathname);
+  }
 });

@@ -30,6 +30,11 @@ def first_day_of_previous_month(value: date) -> date:
     return value.replace(month=value.month - 1, day=1)
 
 
+def shift_month(value: date, months: int) -> date:
+    month_index = value.year * 12 + value.month - 1 + months
+    return date(month_index // 12, month_index % 12 + 1, 1)
+
+
 def period_total(
     db: Session,
     user_id: int,
@@ -56,7 +61,12 @@ def grouped_category_totals(
     date_to: date,
 ) -> list[dict]:
     statement = (
-        select(Category.id, Category.name, func.sum(Transaction.amount))
+        select(
+            Category.id,
+            Category.name,
+            Category.color,
+            func.sum(Transaction.amount),
+        )
         .join(Category, Category.id == Transaction.category_id)
         .where(
             Transaction.user_id == user_id,
@@ -71,9 +81,10 @@ def grouped_category_totals(
         {
             "category_id": category_id,
             "name": name,
+            "color": color,
             "total": decimal_text(total),
         }
-        for category_id, name, total in db.execute(statement).all()
+        for category_id, name, color, total in db.execute(statement).all()
     ]
 
 
@@ -85,7 +96,7 @@ def monthly_evolution(
 ) -> list[dict]:
     statement = (
         select(
-            func.date_format(Transaction.transaction_date, "%Y-%m").label("period"),
+            Transaction.transaction_date,
             Transaction.type,
             func.sum(Transaction.amount),
         )
@@ -94,21 +105,41 @@ def monthly_evolution(
             Transaction.transaction_date >= date_from,
             Transaction.transaction_date < date_to,
         )
-        .group_by(
-            func.date_format(Transaction.transaction_date, "%Y-%m"),
-            Transaction.type,
-        )
-        .order_by(func.date_format(Transaction.transaction_date, "%Y-%m"))
+        .group_by(Transaction.transaction_date, Transaction.type)
+        .order_by(Transaction.transaction_date)
     )
 
     evolution: dict[str, dict] = {}
-    for period, transaction_type, total in db.execute(statement).all():
-        row = evolution.setdefault(
-            str(period),
-            {"period": str(period), "ingreso": "0.00", "gasto": "0.00"},
-        )
+    current_month = first_day_of_month(date_from)
+    while current_month < date_to:
+        period = current_month.strftime("%Y-%m")
+        evolution[period] = {
+            "period": period,
+            "ingreso": "0.00",
+            "gasto": "0.00",
+            "balance": "0.00",
+        }
+        current_month = first_day_of_next_month(current_month)
+
+    for transaction_date, transaction_type, total in db.execute(statement).all():
+        row = evolution[transaction_date.strftime("%Y-%m")]
         row[transaction_type] = decimal_text(total)
+
+    for row in evolution.values():
+        row["balance"] = decimal_text(
+            Decimal(row["ingreso"]) - Decimal(row["gasto"])
+        )
     return list(evolution.values())
+
+
+def all_time_total(db: Session, user_id: int, transaction_type: str) -> Decimal:
+    value = db.scalar(
+        select(func.coalesce(func.sum(Transaction.amount), 0)).where(
+            Transaction.user_id == user_id,
+            Transaction.type == transaction_type,
+        )
+    )
+    return Decimal(str(value or 0))
 
 
 def dashboard_summary(
@@ -116,6 +147,7 @@ def dashboard_summary(
     user_id: int,
     date_from: date | None = None,
     date_to: date | None = None,
+    period_type: str | None = None,
 ) -> dict:
     today = date.today()
     current_start = first_day_of_month(today)
@@ -129,6 +161,30 @@ def dashboard_summary(
 
     income = period_total(db, user_id, "ingreso", period_start, period_end)
     expense = period_total(db, user_id, "gasto", period_start, period_end)
+    if period_type == "month":
+        comparison_end = first_day_of_month(period_start)
+        comparison_start = first_day_of_previous_month(comparison_end)
+    elif period_type is None and date_from is None and date_to is None:
+        comparison_start = previous_start
+        comparison_end = previous_end
+    elif period_type == "three-months":
+        comparison_start = shift_month(period_start, -3)
+        comparison_end = period_start
+    elif period_type == "year":
+        comparison_start = date(period_start.year - 1, 1, 1)
+        comparison_end = period_start
+    else:
+        period_length = period_end - period_start
+        comparison_start = period_start - period_length
+        comparison_end = period_start
+
+    previous_period_income = period_total(
+        db, user_id, "ingreso", comparison_start, comparison_end
+    )
+    previous_period_expense = period_total(
+        db, user_id, "gasto", comparison_start, comparison_end
+    )
+    previous_period_balance = previous_period_income - previous_period_expense
 
     current_income = period_total(db, user_id, "ingreso", current_start, current_end)
     current_expense = period_total(db, user_id, "gasto", current_start, current_end)
@@ -144,6 +200,28 @@ def dashboard_summary(
             "income": decimal_text(income),
             "expense": decimal_text(expense),
             "balance": decimal_text(income - expense),
+        },
+        "available_balance": decimal_text(
+            all_time_total(db, user_id, "ingreso")
+            - all_time_total(db, user_id, "gasto")
+        ),
+        "comparison": {
+            "period": {
+                "from": comparison_start.isoformat(),
+                "to": (comparison_end - timedelta(days=1)).isoformat(),
+            },
+            "previous": {
+                "income": decimal_text(previous_period_income),
+                "expense": decimal_text(previous_period_expense),
+                "balance": decimal_text(previous_period_balance),
+            },
+            "change": {
+                "income": decimal_text(income - previous_period_income),
+                "expense": decimal_text(expense - previous_period_expense),
+                "balance": decimal_text(
+                    (income - expense) - previous_period_balance
+                ),
+            },
         },
         "current_month": {
             "income": decimal_text(current_income),

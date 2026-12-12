@@ -1,212 +1,110 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ingresos</title>
+    <title>Ingresos | FinanceFlow</title>
     <link rel="stylesheet" href="../CSS/styles.css">
+    <link rel="stylesheet" href="../CSS/components.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
 </head>
 <body>
-    <main class="contenedor-ingresos">
+    <main class="ff-movements-page">
+        <header class="ff-page-heading">
+            <div>
+                <h1>Gestión de ingresos</h1>
+                <p>Registra y consulta los ingresos de tus categorías.</p>
+            </div>
+            <button id="btnNuevoIngreso" type="button">Nuevo ingreso</button>
+        </header>
 
-    <!-- ========================= -->
-    <!-- ENCABEZADO -->
-    <!-- ========================= -->
+        <section class="ff-filter-panel" aria-label="Filtros de ingresos">
+            <div class="ff-movement-filters">
+                <label for="buscarIngreso">Buscar
+                    <input id="buscarIngreso" type="search" placeholder="Descripción o notas">
+                </label>
+                <label for="filtroCategoria">Categoría
+                    <select id="filtroCategoria">
+                        <option value="">Todas las categorías</option>
+                    </select>
+                </label>
+                <label for="fechaFiltro">Fecha
+                    <input id="fechaFiltro" type="date">
+                </label>
+            </div>
+        </section>
 
-    <section class="encabezado">
+        <section class="ff-table-panel" aria-label="Lista de ingresos">
+            <div class="ff-table-scroll">
+                <table class="ff-movements-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Descripción</th>
+                            <th scope="col">Categoría</th>
+                            <th scope="col">Método</th>
+                            <th scope="col">Notas</th>
+                            <th scope="col">Importe</th>
+                            <th scope="col">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaIngresos">
+                        <tr><td class="ff-table-message" colspan="7">Cargando ingresos...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
 
-        <div>
-
-            <h1>Gestión de Ingresos</h1>
-
-            <p>
-                Administra todos tus ingresos.
-            </p>
-
+    <div class="modal" id="modalIngreso" role="dialog" aria-modal="true" aria-labelledby="incomeFormTitle">
+        <div class="modal-contenido">
+            <h2 id="incomeFormTitle">Registrar ingreso</h2>
+            <form id="formIngreso">
+                <div>
+                    <label for="categoriaIngreso">Categoría</label>
+                    <select id="categoriaIngreso" required>
+                        <option value="">Seleccione categoría</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="descripcionIngreso">Descripción</label>
+                    <input id="descripcionIngreso" type="text" maxlength="255" placeholder="Ej. Pago de sueldo" required>
+                </div>
+                <div>
+                    <label for="montoIngreso">Importe</label>
+                    <input id="montoIngreso" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required>
+                </div>
+                <div>
+                    <label for="fechaIngreso">Fecha</label>
+                    <input id="fechaIngreso" type="date" required>
+                </div>
+                <div>
+                    <label for="metodoPagoIngreso">Método de recepción</label>
+                    <select id="metodoPagoIngreso" required>
+                        <option value="transferencia">Transferencia</option>
+                        <option value="efectivo">Efectivo</option>
+                        <option value="tarjeta_debito">Tarjeta de débito</option>
+                        <option value="tarjeta_credito">Tarjeta de crédito</option>
+                        <option value="billetera_digital">Billetera digital</option>
+                        <option value="otro">Otro</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="notasIngreso">Notas (opcional)</label>
+                    <textarea id="notasIngreso" maxlength="500" rows="3" placeholder="Agrega un detalle si lo necesitas"></textarea>
+                </div>
+                <div class="acciones-modal">
+                    <button id="incomeSubmit" type="submit">Guardar ingreso</button>
+                    <button id="incomeCancel" type="button">Cancelar</button>
+                </div>
+            </form>
         </div>
-
-        <button id="btnNuevoIngreso">
-
-            Nuevo Ingreso
-
-        </button>
-
-    </section>
-
-    <!-- ========================= -->
-    <!-- FILTROS -->
-    <!-- ========================= -->
-
-    <section class="filtros">
-
-        <input
-            type="text"
-            id="buscarIngreso"
-            placeholder="Buscar ingreso...">
-
-        <select id="filtroCategoria">
-
-            <option value="">Todas las categorías</option>
-
-            <!-- Las categorías se cargarán desde la BD -->
-
-        </select>
-
-        <input
-            type="date"
-            id="fechaFiltro">
-
-    </section>
-
-    <!-- ========================= -->
-    <!-- TABLA -->
-    <!-- ========================= -->
-
-    <section class="tabla-ingresos">
-
-        <table>
-
-            <thead>
-
-                <tr>
-
-                    <th>ID</th>
-
-                    <th>Categoría</th>
-
-                    <th>Descripción</th>
-
-                    <th>Monto</th>
-
-                    <th>Fecha</th>
-
-                    <th>Acciones</th>
-
-                </tr>
-
-            </thead>
-
-            <tbody id="listaIngresos">
-
-                <!-- Aquí se cargarán los ingresos -->
-
-            </tbody>
-
-        </table>
-
-    </section>
-
-</main>
-
-    <!-- ========================================= -->
-<!-- MODAL NUEVO INGRESO -->
-<!-- ========================================= -->
-
-<div class="modal" id="modalIngreso">
-
-    <div class="modal-contenido">
-
-        <h2>Registrar Ingreso</h2>
-
-        <form id="formIngreso">
-
-            <div>
-
-                <label for="categoriaIngreso">
-
-                    Categoría
-
-                </label>
-
-                <select
-                    id="categoriaIngreso"
-                    required>
-
-                    <!-- Se llenará desde FastAPI -->
-
-                </select>
-
-            </div>
-
-
-            <div>
-
-                <label for="descripcionIngreso">
-
-                    Descripción
-
-                </label>
-
-                <input
-                    type="text"
-                    id="descripcionIngreso"
-                    placeholder="Ej. Pago de sueldo"
-                    required>
-
-            </div>
-
-
-            <div>
-
-                <label for="montoIngreso">
-
-                    Monto
-
-                </label>
-
-                <input
-                    type="number"
-                    id="montoIngreso"
-                    step="0.01"
-                    placeholder="0.00"
-                    required>
-
-            </div>
-
-
-            <div>
-
-                <label for="fechaIngreso">
-
-                    Fecha
-
-                </label>
-
-                <input
-                    type="date"
-                    id="fechaIngreso"
-                    required>
-
-            </div>
-
-
-            <div class="acciones-modal">
-
-                <button
-                    type="submit">
-
-                    Guardar
-
-                </button>
-
-                <button
-                    type="button"
-                    id="cerrarModalIngreso">
-
-                    Cancelar
-
-                </button>
-
-            </div>
-
-        </form>
-
     </div>
 
-</div>
-
-<script src="../JS/data.js"></script>
-<script src="../JS/api.js"></script>
-<script src="../JS/ingresos.js"></script>
+    <script src="../JS/data.js"></script>
+    <script src="../JS/api.js"></script>
+    <script src="../JS/navigation.js"></script>
+    <script src="../JS/ui.js"></script>
+    <script src="../JS/ingresos.js"></script>
 </body>
 </html>

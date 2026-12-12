@@ -1,458 +1,157 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
-
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>FinanceFlow Dashboard</title>
-        <!-- Bootstrap -->
-        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
-        <!-- Iconos -->
-        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
-        <!-- CSS propio -->
-        <link rel="stylesheet" href="../CSS/dashboard.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | FinanceFlow</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../CSS/dashboard.css?v=dashboard-dynamic">
+    <link rel="stylesheet" href="../CSS/components.css">
 </head>
-
 <body>
-        <div class="app">
-        <!-- ===========================
-                SIDEBAR
-        =========================== -->
-                
-                <aside class="sidebar" id="sidebar">
-                        
-                        
-                        <div class="brand">
-                                <div class="logo">
-                                        <i class="bi bi-gem"></i>
-                                </div>
-
-                               <div>
-                                        <h3>FinanceFlow</h3>
-                                        <span>
-                                                Smart Money
-                                        </span>
-
-                                </div>
+    <div class="app">
+        <main class="content">
+            <header class="topbar">
+                <div>
+                    <h2 id="dashboardWelcome">Hola</h2>
+                    <p>Resumen actualizado de tus finanzas</p>
+                </div>
+                <div class="user-area">
+                    <div class="profile">
+                        <div class="avatar" id="dashboardAvatar" aria-hidden="true">F</div>
+                        <div>
+                            <strong id="dashboardUserName">Usuario</strong>
+                            <br>
+                            <small>FinanceFlow</small>
                         </div>
-
-                        <nav class="menu">
-                                
-
-                                <a href="Dashboard.html" class="menu-item active">
-                                        <i class="bi bi-grid-fill"></i>
-                                        Dashboard
-                                </a>
-
-                                <a href="gastos.html" class="menu-item">
-                                        <i class="bi bi-wallet2"></i>
-                                        Gastos
-                                </a>
-
-
-                                <a href="ingresos.html" class="menu-item">
-
-                                        <i class="bi bi-cash-stack"></i>
-
-                                        Ingresos
-
-                                </a>
-
-
-
-                                <a href="categorias.html" class="menu-item">
-
-                                        <i class="bi bi-folder2-open"></i>
-
-                                        Categorías
-
-                                </a>
-
-
-
-                                <a href="reportes.html" class="menu-item">
-
-                                        <i class="bi bi-graph-up-arrow"></i>
-
-                                        Reportes
-
-                                </a>
-
-
-
-                                <a href="metas.html" class="menu-item">
-
-                                        <i class="bi bi-bullseye"></i>
-
-                                        Metas
-
-                                </a>
-
-
-                        </nav>
-
-
-
-                        <div class="sidebar-footer">
-
-
-                                <a href="configuracion.html" class="menu-item">
-
-                                        <i class="bi bi-gear"></i>
-
-                                        Configuración
-
-                                </a>
-
-
-
-                                <a href="login.html" class="menu-item logout">
-
-                                        <i class="bi bi-box-arrow-right"></i>
-
-                                        Salir
-
-                                </a>
-
-
-                        </div>
-
-
-                </aside>
-
-                <div id="sidebarOverlay" class="sidebar-overlay"></div>
-
-
-
-
-
-                <!-- ===========================
-                CONTENIDO
-                =========================== -->
-
-
-                <main class="content">
-                        
-
-                        <!-- NAVBAR -->
-                        <header class="topbar">
-
-                                <button id="menuToggle" class="menu-toggle" aria-label="Abrir menú">
-                                        <i class="bi bi-list"></i>
-                                </button>
-
-                                <div>
-                                        <h2 id="dashboardWelcome">
-                                                Buenas noches, Andy 👋
-                                        </h2>
-                                        <p>
-                                                Aquí tienes el resumen de tus finanzas
-                                        </p>
-                                </div>
-
-                                <div class="user-area">
-
-
-                                        <button class="notification">
-
-                                                <i class="bi bi-bell"></i>
-
-                                        </button>
-
-
-
-                                        <div class="profile">
-
-
-                                                <div class="avatar">
-
-                                                        A
-
-                                                </div>
-
-
-                                                <div>
-
-                                                        <strong id="dashboardUserName">
-
-                                                                Andy
-
-                                                        </strong>
-
-                                                        <br>
-
-                                                        <small>
-
-                                                                Premium User
-
-                                                        </small>
-
-                                                </div>
-
-
-                                        </div>
-
-
-                                </div>
-
-
-
-                        </header>
-
-
-
-
-
-                        <!-- HERO -->
-
-
-                        <section class="hero">
-
-                                <div class="hero-text">
-
-                                        <span>
-
-                                                Patrimonio total
-
-                                        </span>
-
-
-                                        <h1 id="dashboardPatrimonio">
-
-                                                S/ 15,820.50
-
-                                        </h1>
-
-
-                                        <div class="growth">
-
-                                                <i class="bi bi-arrow-up"></i>
-
-                                                18% este mes
-
-                                        </div>
-
-
-                                </div>
-
-
-
-                                <div class="hero-icon">
-
-                                        <i class="bi bi-piggy-bank"></i>
-
-                                </div>
-
-
-                        </section>
-
-                        <!-- ===========================
-      TARJETAS FINANCIERAS
-=========================== -->
-
-
-                        <section class="finance-cards">
-
-
-                                <div class="finance-card balance">
-
-
-                                        <div class="card-header">
-
-                                                <div class="card-icon">
-
-                                                        <i class="bi bi-wallet2"></i>
-
-                                                </div>
-
-
-                                                <span>
-
-                                                        Saldo Actual
-
-                                                </span>
-
-
-                                        </div>
-
-
-
-                                        <h2 id="dashboardSaldoActual">
-
-                                                S/ 15,820.50
-
-                                        </h2>
-
-
-                                        <div class="card-footer">
-
-                                                <i class="bi bi-arrow-up"></i>
-
-                                                12.5% este mes
-
-                                        </div>
-
-
-                                </div>
-
-
-
-
-
-                                <div class="finance-card income">
-
-
-                                        <div class="card-header">
-
-                                                <div class="card-icon">
-
-                                                        <i class="bi bi-cash-coin"></i>
-
-                                                </div>
-
-
-                                                <span>
-
-                                                        Ingresos
-
-                                                </span>
-
-
-                                        </div>
-
-
-
-                                        <h2 id="dashboardIngresos">
-
-                                                S/ 8,500.00
-
-                                        </h2>
-
-
-
-                                        <div class="card-footer">
-
-                                                <i class="bi bi-graph-up-arrow"></i>
-
-                                                +8.2%
-
-                                        </div>
-
-
-                                </div>
-
-
-
-
-
-                                <div class="finance-card expense">
-
-
-                                        <div class="card-header">
-
-
-                                                <div class="card-icon">
-
-                                                        <i class="bi bi-credit-card"></i>
-
-                                                </div>
-
-
-                                                <span>
-
-                                                        Gastos
-
-                                                </span>
-
-
-                                        </div>
-
-
-
-                                        <h2 id="dashboardGastos">
-
-                                                S/ 2,680.40
-
-                                        </h2>
-
-
-
-                                        <div class="card-footer danger">
-
-                                                <i class="bi bi-arrow-down"></i>
-
-                                                15% utilizado
-
-                                        </div>
-
-
-                                </div>
-
-
-
-
-
-                                <div class="finance-card saving">
-
-
-                                        <div class="card-header">
-
-
-                                                <div class="card-icon">
-
-                                                        <i class="bi bi-piggy-bank"></i>
-
-                                                </div>
-
-
-                                                <span>
-
-                                                        Ahorro
-
-                                                </span>
-
-
-                                        </div>
-
-
-
-                                        <h2 id="dashboardAhorro">
-
-                                                S/ 5,200.00
-
-                                        </h2>
-
-
-
-                                        <div class="card-footer">
-
-                                                <i class="bi bi-star"></i>
-
-                                                Meta 75%
-
-                                        </div>
-
-
-                                </div>
-
-
-
-                        </section>
-
-
-
-                </main>
-
-
-        </div>
-
-        <script src="../JS/data.js"></script>
-        <script src="../JS/api.js"></script>
-        <script src="../JS/script.js"></script>
-
-
+                    </div>
+                </div>
+            </header>
+
+            <section class="dashboard-filters" aria-label="Filtros del dashboard">
+                <label for="dashboardPeriod">Periodo
+                    <select id="dashboardPeriod">
+                        <option value="month">Este mes</option>
+                        <option value="today">Hoy</option>
+                        <option value="week">Esta semana</option>
+                        <option value="three-months">Últimos tres meses</option>
+                        <option value="year">Este año</option>
+                        <option value="custom">Rango personalizado</option>
+                    </select>
+                </label>
+                <div id="dashboardCustomRange" class="dashboard-custom-range" hidden>
+                    <label for="dashboardDateFrom">Desde
+                        <input id="dashboardDateFrom" type="date">
+                    </label>
+                    <label for="dashboardDateTo">Hasta
+                        <input id="dashboardDateTo" type="date">
+                    </label>
+                    <button id="dashboardApplyRange" type="button">Aplicar</button>
+                </div>
+            </section>
+
+            <p id="dashboardStatus" class="dashboard-status" role="status" aria-live="polite">
+                Cargando resumen financiero...
+            </p>
+
+            <section class="hero">
+                <div class="hero-text">
+                    <span>Saldo disponible</span>
+                    <h1 id="dashboardPatrimonio">—</h1>
+                    <div class="growth" id="dashboardBalanceComparison">Comparación pendiente</div>
+                </div>
+                <div class="hero-icon" aria-hidden="true">
+                    <i class="bi bi-wallet2"></i>
+                </div>
+            </section>
+
+            <section class="finance-cards" aria-label="Resumen del periodo">
+                <article class="finance-card balance">
+                    <div class="card-header">
+                        <div class="card-icon"><i class="bi bi-wallet2" aria-hidden="true"></i></div>
+                        <span>Saldo disponible</span>
+                    </div>
+                    <h2 id="dashboardSaldoActual">—</h2>
+                    <div class="card-footer">Acumulado de tus movimientos</div>
+                </article>
+                <article class="finance-card income">
+                    <div class="card-header">
+                        <div class="card-icon"><i class="bi bi-cash-coin" aria-hidden="true"></i></div>
+                        <span>Ingresos del periodo</span>
+                    </div>
+                    <h2 id="dashboardIngresos">—</h2>
+                    <div class="card-footer" id="dashboardIncomeComparison">Comparación pendiente</div>
+                </article>
+                <article class="finance-card expense">
+                    <div class="card-header">
+                        <div class="card-icon"><i class="bi bi-credit-card" aria-hidden="true"></i></div>
+                        <span>Gastos del periodo</span>
+                    </div>
+                    <h2 id="dashboardGastos">—</h2>
+                    <div class="card-footer danger" id="dashboardExpenseComparison">Comparación pendiente</div>
+                </article>
+                <article class="finance-card saving">
+                    <div class="card-header">
+                        <div class="card-icon"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></div>
+                        <span>Balance del periodo</span>
+                    </div>
+                    <h2 id="dashboardBalancePeriodo">—</h2>
+                    <div class="card-footer" id="dashboardPeriodLabel">Periodo seleccionado</div>
+                </article>
+            </section>
+
+            <section class="dashboard-chart-grid" aria-label="Gráficos financieros">
+                <article class="dashboard-panel dashboard-chart-wide">
+                    <h2>Gastos por categoría</h2>
+                    <div id="chartExpensesCategory" class="dashboard-chart"></div>
+                </article>
+                <article class="dashboard-panel">
+                    <h2>Ingresos frente a gastos</h2>
+                    <div id="chartIncomeExpense" class="dashboard-chart"></div>
+                </article>
+                <article class="dashboard-panel">
+                    <h2>Evolución mensual de gastos</h2>
+                    <div id="chartMonthlyExpenses" class="dashboard-chart"></div>
+                </article>
+                <article class="dashboard-panel dashboard-chart-wide">
+                    <h2>Tendencia del balance financiero</h2>
+                    <div id="chartBalanceTrend" class="dashboard-chart"></div>
+                </article>
+            </section>
+
+            <section class="dashboard-panel dashboard-recent" aria-label="Movimientos recientes">
+                <div class="dashboard-section-heading">
+                    <div>
+                        <h2>Movimientos recientes</h2>
+                        <p>Según el periodo seleccionado</p>
+                    </div>
+                    <a href="movimientos.html">Ver todos</a>
+                </div>
+                <div class="dashboard-table-scroll">
+                    <table class="dashboard-recent-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Fecha</th>
+                                <th scope="col">Descripción</th>
+                                <th scope="col">Categoría</th>
+                                <th scope="col">Tipo</th>
+                                <th scope="col">Importe</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashboardRecentRows">
+                            <tr><td class="dashboard-empty" colspan="5">Cargando movimientos...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="../JS/data.js"></script>
+    <script src="../JS/api.js"></script>
+    <script src="../JS/navigation.js"></script>
+    <script src="../JS/ui.js"></script>
+    <script src="../JS/script.js"></script>
 </body>
-
-
 </html>

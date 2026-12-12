@@ -47,7 +47,9 @@ async function apiRequest(path, options = {}) {
     const message = Array.isArray(detail)
       ? detail.map((item) => item.msg).join(' ')
       : (typeof detail === 'string' ? detail : 'La solicitud no pudo completarse');
-    throw new Error(message);
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
   }
 
   return payload;
@@ -71,9 +73,12 @@ async function getCurrentProfileApi() {
   return apiRequest('/api/auth/me');
 }
 
-async function getCategoriesApi(categoryType = '') {
-  const query = categoryType ? `?category_type=${encodeURIComponent(categoryType)}` : '';
-  return apiRequest(`/api/categories${query}`);
+async function getCategoriesApi(categoryType = '', includeInactive = false) {
+  const query = new URLSearchParams();
+  if (categoryType) query.set('category_type', categoryType);
+  if (includeInactive) query.set('include_inactive', 'true');
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+  return apiRequest(`/api/categories${suffix}`);
 }
 
 async function createCategoryApi(payload) {
@@ -96,6 +101,37 @@ async function deleteCategoryApi(categoryId) {
   });
 }
 
+async function getBudgetsApi(params = {}) {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      query.set(key, String(value));
+    }
+  });
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+  return apiRequest(`/api/budgets${suffix}`);
+}
+
+function createBudgetApi(payload) {
+  return apiRequest('/api/budgets', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+function updateBudgetApi(budgetId, payload) {
+  return apiRequest(`/api/budgets/${budgetId}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+function deleteBudgetApi(budgetId) {
+  return apiRequest(`/api/budgets/${budgetId}`, {
+    method: 'DELETE',
+  });
+}
+
 async function getTransactionsApi(params = {}) {
   const query = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
@@ -108,23 +144,38 @@ async function getTransactionsApi(params = {}) {
 }
 
 async function createTransactionApi(payload) {
-  return apiRequest('/api/transactions', {
+  const transaction = await apiRequest('/api/transactions', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  notifyTransactionChange();
+  return transaction;
 }
 
 async function updateTransactionApi(transactionId, payload) {
-  return apiRequest(`/api/transactions/${transactionId}`, {
+  const transaction = await apiRequest(`/api/transactions/${transactionId}`, {
     method: 'PUT',
     body: JSON.stringify(payload),
   });
+  notifyTransactionChange();
+  return transaction;
 }
 
 async function deleteTransactionApi(transactionId) {
-  return apiRequest(`/api/transactions/${transactionId}`, {
+  const result = await apiRequest(`/api/transactions/${transactionId}`, {
     method: 'DELETE',
   });
+  notifyTransactionChange();
+  return result;
+}
+
+function notifyTransactionChange() {
+  window.dispatchEvent(new Event('financeflow:transactions-changed'));
+  if (typeof BroadcastChannel !== 'undefined') {
+    const channel = new BroadcastChannel('financeflow-transactions');
+    channel.postMessage({ changedAt: Date.now() });
+    channel.close();
+  }
 }
 
 async function getDashboardSummaryApi(params = {}) {
