@@ -68,11 +68,11 @@
                 </div>
                 <div>
                     <label for="descripcionIngreso">Descripción</label>
-                    <input id="descripcionIngreso" type="text" maxlength="255" placeholder="Ej. Pago de sueldo" required>
+                    <input id="descripcionIngreso" type="text" minlength="1" maxlength="255" placeholder="Ej. Pago de sueldo" required>
                 </div>
                 <div>
                     <label for="montoIngreso">Importe</label>
-                    <input id="montoIngreso" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required>
+                    <input id="montoIngreso" type="number" min="0.01" max="9999999999.99" step="0.01" inputmode="decimal" placeholder="0.00" required>
                 </div>
                 <div>
                     <label for="fechaIngreso">Fecha</label>

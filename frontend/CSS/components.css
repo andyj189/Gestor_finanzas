@@ -158,6 +158,13 @@
   background: rgba(8, 15, 29, 0.55);
 }
 
+.ff-nav-toggle:focus-visible,
+.ff-nav-link:focus-visible,
+.ff-brand:focus-visible {
+  outline: 3px solid rgba(96, 211, 182, 0.55);
+  outline-offset: 3px;
+}
+
 .ff-page-content {
   min-height: 100vh;
   margin-left: var(--ff-sidebar-width);

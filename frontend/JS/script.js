@@ -397,10 +397,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     status.textContent = 'Actualizando resumen financiero...';
+    document.querySelector('.app')?.setAttribute('aria-busy', 'true');
     showTableMessage('Cargando movimientos...');
 
     try {
-      const [summaryResult, movementResult] = await Promise.allSettled([
+      const [summaryResult, movementResult, categoryResult] = await Promise.allSettled([
         getDashboardSummaryApi(dates),
         getTransactionsApi({
           date_from: dates.date_from,
@@ -408,6 +409,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           page: 1,
           limit: 5,
         }),
+        getCategoriesApi('', true),
       ]);
       if (summaryResult.status === 'rejected') {
         throw summaryResult.reason;
@@ -422,10 +424,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (movementResult.status === 'rejected') {
         showAppToast(movementResult.reason.message, 'error');
       }
+      if (categoryResult.status === 'fulfilled') {
+        categoryNames = new Map(
+          categoryResult.value.map((category) => [category.id, category.name]),
+        );
+        if (movementResult.status === 'fulfilled') {
+          renderRecentMovements(movementResult.value.items);
+        }
+      }
     } catch (error) {
       status.textContent = `No se pudo cargar el Dashboard: ${error.message}`;
       showAppToast(error.message, 'error');
     } finally {
+      document.querySelector('.app')?.setAttribute('aria-busy', 'false');
       isLoading = false;
       if (refreshQueued) scheduleRefresh();
     }
@@ -478,6 +489,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   document.getElementById('dashboardApplyRange').addEventListener('click', loadDashboard);
   window.addEventListener('financeflow:transactions-changed', scheduleRefresh);
+  window.addEventListener('financeflow:categories-changed', scheduleRefresh);
   window.addEventListener('focus', scheduleRefresh);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') scheduleRefresh();
@@ -485,6 +497,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (typeof BroadcastChannel !== 'undefined') {
     const transactionChannel = new BroadcastChannel('financeflow-transactions');
     transactionChannel.addEventListener('message', scheduleRefresh);
+    const categoryChannel = new BroadcastChannel('financeflow-categories');
+    categoryChannel.addEventListener('message', scheduleRefresh);
   }
 
   window.updateDashboardValues = loadDashboard;

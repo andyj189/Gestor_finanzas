@@ -82,23 +82,38 @@ async function getCategoriesApi(categoryType = '', includeInactive = false) {
 }
 
 async function createCategoryApi(payload) {
-  return apiRequest('/api/categories', {
+  const category = await apiRequest('/api/categories', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  notifyCategoryChange();
+  return category;
 }
 
 async function updateCategoryApi(categoryId, payload) {
-  return apiRequest(`/api/categories/${categoryId}`, {
+  const category = await apiRequest(`/api/categories/${categoryId}`, {
     method: 'PUT',
     body: JSON.stringify(payload),
   });
+  notifyCategoryChange();
+  return category;
 }
 
 async function deleteCategoryApi(categoryId) {
-  return apiRequest(`/api/categories/${categoryId}`, {
+  const result = await apiRequest(`/api/categories/${categoryId}`, {
     method: 'DELETE',
   });
+  notifyCategoryChange();
+  return result;
+}
+
+function notifyCategoryChange() {
+  window.dispatchEvent(new Event('financeflow:categories-changed'));
+  if (typeof BroadcastChannel !== 'undefined') {
+    const channel = new BroadcastChannel('financeflow-categories');
+    channel.postMessage({ changedAt: Date.now() });
+    channel.close();
+  }
 }
 
 async function getBudgetsApi(params = {}) {

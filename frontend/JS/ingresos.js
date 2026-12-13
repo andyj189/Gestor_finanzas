@@ -176,6 +176,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     isSaving = true;
     submitButton.disabled = true;
+    submitButton.textContent = 'Guardando...';
     try {
       if (editingIncomeId) {
         await updateTransactionApi(editingIncomeId, payload);
@@ -191,6 +192,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     } finally {
       isSaving = false;
       submitButton.disabled = false;
+      submitButton.textContent = editingIncomeId
+        ? 'Guardar cambios'
+        : 'Guardar ingreso';
     }
   });
 
@@ -227,6 +231,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('incomeCancel').addEventListener('click', closeForm);
   modal.addEventListener('click', (event) => {
     if (event.target === modal) closeForm();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && modal.style.display === 'flex') closeForm();
   });
 
   try {

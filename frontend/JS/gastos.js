@@ -13,6 +13,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const fechaInput = document.getElementById('fecha');
   const fechaContainer = document.getElementById('fechaPersonalizadaContainer');
   const modal = document.getElementById('modalGasto');
+  const searchInput = document.getElementById('buscar');
+  const categoryStatus = document.getElementById('categoriaSeleccionadaResumen');
   const submitButton = formGasto.querySelector('[type="submit"]');
   let editingExpenseId = null;
   let activeCategories = [];
@@ -47,6 +49,24 @@ document.addEventListener('DOMContentLoaded', async () => {
       const option = new Option(category.name, String(category.id));
       select.add(option);
     });
+  }
+
+  function updateSelectedCategoryStatus() {
+    if (!categoryStatus) return;
+    const categoryId = Number(selectCategoria?.value);
+    const category = allCategories.find((item) => item.id === categoryId);
+    if (!category) {
+      categoryStatus.replaceChildren();
+      return;
+    }
+    const pill = document.createElement('div');
+    pill.className = 'budget-select-pill';
+    const name = document.createElement('span');
+    name.textContent = 'Categoría seleccionada';
+    const value = document.createElement('strong');
+    value.textContent = category.name;
+    pill.append(name, value);
+    categoryStatus.replaceChildren(pill);
   }
 
   async function loadCategories() {
@@ -139,11 +159,20 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       const page = await getTransactionsApi(params);
-      visibleExpenses = page.items;
+      const query = searchInput?.value.trim().toLocaleLowerCase() || '';
+      const filteredItems = query
+        ? page.items.filter((expense) => {
+            const categoryName = allCategories
+              .find((item) => item.id === expense.category_id)?.name || '';
+            return [expense.description, expense.notes, expense.payment_method, categoryName]
+              .some((value) => String(value || '').toLocaleLowerCase().includes(query));
+          })
+        : page.items;
+      visibleExpenses = filteredItems;
       const categoryNames = new Map(allCategories.map((item) => [item.id, item.name]));
       const fragment = document.createDocumentFragment();
 
-      if (page.items.length === 0) {
+      if (filteredItems.length === 0) {
         const row = document.createElement('tr');
         const cell = document.createElement('td');
         cell.colSpan = 8;
@@ -154,7 +183,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
       }
 
-      page.items.forEach((expense) => {
+      filteredItems.forEach((expense) => {
         const row = document.createElement('tr');
         [
           String(expense.id),
@@ -209,6 +238,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       toggleCustomDate();
     }
     modal.style.display = 'flex';
+    updateSelectedCategoryStatus();
   }
 
   function closeExpenseForm() {
@@ -217,6 +247,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     editingExpenseId = null;
     setDefaultDate();
   }
+
+  selectCategoria?.addEventListener('change', updateSelectedCategoryStatus);
+  modal?.addEventListener('click', (event) => {
+    if (event.target === modal) closeExpenseForm();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && modal?.style.display === 'flex') closeExpenseForm();
+  });
 
   formGasto.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -283,6 +321,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   filtroCategoria?.addEventListener('change', renderGastos);
+  searchInput?.addEventListener('input', renderGastos);
   document.getElementById('fechaFiltro')?.addEventListener('change', renderGastos);
   usarFechaActual?.addEventListener('change', toggleCustomDate);
   document.getElementById('btnNuevoGasto')?.addEventListener('click', () => openExpenseForm());

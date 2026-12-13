@@ -1,6 +1,8 @@
 import unittest
 from datetime import date
 from decimal import Decimal
+import tempfile
+from pathlib import Path
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -12,7 +14,13 @@ from app.models.goal import Goal, GoalContribution
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.schemas.budget import BudgetCreate
+from app.schemas.category import CategoryCreate, CategoryUpdate
 from app.schemas.transaction import TransactionCreate, TransactionUpdate
+from app.routers.categories import (
+    create_category,
+    delete_category,
+    update_category,
+)
 from app.services.budget_service import (
     BudgetConflictError,
     create_budget,
@@ -298,3 +306,124 @@ class FinanceFeatureTests(unittest.TestCase):
             result["comparison"]["period"],
             {"from": "2026-03-01", "to": "2026-03-31"},
         )
+
+    def test_expense_income_category_flow_persists_across_sessions(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            database_path = Path(temp_dir) / "financeflow-stage7.sqlite"
+            engine = create_engine(
+                f"sqlite:///{database_path}",
+                connect_args={"check_same_thread": False},
+            )
+            Base.metadata.create_all(engine)
+
+            session = Session(engine)
+            owner = User(
+                name="Persistence Owner",
+                email="persistence@example.test",
+                password_hash="not-a-real-password-hash",
+            )
+            session.add(owner)
+            session.commit()
+            session.refresh(owner)
+
+            category = create_category(
+                CategoryCreate(
+                    name="QA Categoría",
+                    type="gasto",
+                    color="#123456",
+                    icon="bi-cup-hot",
+                ),
+                session,
+                owner,
+            )
+            expense = create_transaction(
+                session,
+                owner.id,
+                TransactionCreate(
+                    category_id=category.id,
+                    type="gasto",
+                    amount=Decimal("75.25"),
+                    description="Gasto QA",
+                    payment_method="tarjeta_debito",
+                    notes="Prueba de persistencia",
+                    transaction_date=date(2026, 4, 12),
+                ),
+            )
+            expense = update_transaction(
+                session,
+                owner.id,
+                expense.id,
+                TransactionUpdate(
+                    amount=Decimal("80.25"),
+                    description="Gasto QA editado",
+                ),
+            )
+
+            income_category = create_category(
+                CategoryCreate(
+                    name="QA Ingreso",
+                    type="ingreso",
+                    color="#abcdef",
+                    icon="bi-cash-stack",
+                ),
+                session,
+                owner,
+            )
+            income = create_transaction(
+                session,
+                owner.id,
+                TransactionCreate(
+                    category_id=income_category.id,
+                    type="ingreso",
+                    amount=Decimal("500.00"),
+                    description="Ingreso QA",
+                    payment_method="transferencia",
+                    transaction_date=date(2026, 4, 15),
+                ),
+            )
+
+            updated_category = update_category(
+                category.id,
+                CategoryUpdate(name="QA Categoría Editada"),
+                session,
+                owner,
+            )
+            self.assertEqual(updated_category.name, "QA Categoría Editada")
+            owner_id = owner.id
+            expense_id = expense.id
+            income_id = income.id
+            category_id = category.id
+            income_category_id = income_category.id
+
+            dashboard = dashboard_summary(
+                session,
+                owner.id,
+                date_from=date(2026, 4, 1),
+                date_to=date(2026, 4, 30),
+            )
+            self.assertEqual(dashboard["totals"]["income"], "500.00")
+            self.assertEqual(dashboard["totals"]["expense"], "80.25")
+            self.assertEqual(dashboard["totals"]["balance"], "419.75")
+
+            session.close()
+
+            reopened = Session(engine)
+            persisted_expense = get_transaction(reopened, owner_id, expense_id)
+            persisted_income = get_transaction(reopened, owner_id, income_id)
+            persisted_category = reopened.get(Category, category_id)
+
+            self.assertIsNotNone(persisted_expense)
+            self.assertEqual(persisted_expense.amount, Decimal("80.25"))
+            self.assertEqual(persisted_expense.description, "Gasto QA editado")
+            self.assertIsNotNone(persisted_income)
+            self.assertEqual(persisted_income.amount, Decimal("500.00"))
+            self.assertEqual(persisted_category.name, "QA Categoría Editada")
+
+            reopened_owner = reopened.get(User, owner_id)
+            delete_transaction(reopened, owner_id, expense_id)
+            delete_transaction(reopened, owner_id, income_id)
+            delete_category(category_id, reopened, reopened_owner)
+            delete_category(income_category_id, reopened, reopened_owner)
+            reopened.commit()
+            reopened.close()
+            engine.dispose()
