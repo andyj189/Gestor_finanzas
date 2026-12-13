@@ -8,7 +8,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_name: str = "FinanceFlow"
     environment: str = "development"
-    cors_origins: str = "http://127.0.0.1:5500"
+    cors_origins: str = (
+        "http://127.0.0.1:5500,http://localhost:5500,"
+        "http://127.0.0.1:5501,http://localhost:5501"
+    )
     database_host: str = "127.0.0.1"
     database_port: int = 3306
     database_user: str = "root"

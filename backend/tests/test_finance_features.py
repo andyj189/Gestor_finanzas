@@ -15,7 +15,11 @@ from app.models.transaction import Transaction
 from app.models.user import User
 from app.schemas.budget import BudgetCreate
 from app.schemas.category import CategoryCreate, CategoryUpdate
+from app.schemas.goal import GoalCreate, GoalContributionCreate, GoalUpdate
+from app.schemas.user import PasswordUpdate, UserUpdate
 from app.schemas.transaction import TransactionCreate, TransactionUpdate
+from app.core.security import get_password_hash, verify_password
+from app.routers.auth import change_password, update_profile
 from app.routers.categories import (
     create_category,
     delete_category,
@@ -25,6 +29,12 @@ from app.services.budget_service import (
     BudgetConflictError,
     create_budget,
     list_budgets,
+)
+from app.services.goal_service import (
+    add_goal_contribution,
+    create_goal,
+    delete_goal,
+    update_goal,
 )
 from app.services.dashboard_service import dashboard_summary
 from app.services.transaction_service import (
@@ -427,3 +437,206 @@ class FinanceFeatureTests(unittest.TestCase):
             reopened.commit()
             reopened.close()
             engine.dispose()
+
+    def test_goal_create_contribution_edit_and_delete(self) -> None:
+        goal = create_goal(
+            self.session,
+            self.owner.id,
+            GoalCreate(
+                name="Viaje",
+                description="Fondo de viaje",
+                target_amount=Decimal("1000.00"),
+                deadline=date(2026, 12, 31),
+            ),
+        )
+
+        goal, contribution = add_goal_contribution(
+            self.session,
+            self.owner.id,
+            goal.id,
+            GoalContributionCreate(
+                amount=Decimal("250.00"),
+                contribution_date=date(2026, 4, 10),
+                description="Ahorro inicial",
+            ),
+        )
+        self.assertEqual(contribution.amount, Decimal("250.00"))
+        self.assertEqual(goal.current_amount, Decimal("250.00"))
+
+        updated = update_goal(
+            self.session,
+            self.owner.id,
+            goal.id,
+            GoalUpdate(name="Viaje familiar", target_amount=Decimal("800.00")),
+        )
+        self.assertEqual(updated.name, "Viaje familiar")
+        self.assertEqual(updated.status, "activa")
+
+        with self.assertRaises(ValueError):
+            add_goal_contribution(
+                self.session,
+                self.owner.id,
+                goal.id,
+                GoalContributionCreate(
+                    amount=Decimal("800.00"),
+                    contribution_date=date(2026, 4, 11),
+                ),
+            )
+
+        delete_goal(self.session, self.owner.id, goal.id)
+        self.assertIsNone(self.session.get(Goal, goal.id))
+
+    def test_dashboard_allocation_counts_expenses_savings_and_available(self) -> None:
+        income_category = Category(
+            user_id=self.owner.id,
+            name="Sueldo",
+            type="ingreso",
+            color="#0f9f92",
+            icon="bi-cash-stack",
+        )
+        self.session.add(income_category)
+        self.session.flush()
+        goal = Goal(
+            user_id=self.owner.id,
+            name="Emergencia",
+            description="Fondo",
+            target_amount=Decimal("300.00"),
+            current_amount=Decimal("100.00"),
+            status="activa",
+        )
+        self.session.add(goal)
+        self.session.flush()
+        self.session.add_all((
+            Transaction(
+                user_id=self.owner.id,
+                category_id=income_category.id,
+                type="ingreso",
+                amount=Decimal("1000.00"),
+                description="Pago",
+                transaction_date=date(2026, 4, 5),
+            ),
+            Transaction(
+                user_id=self.owner.id,
+                category_id=self.category.id,
+                type="gasto",
+                amount=Decimal("300.00"),
+                description="Servicios",
+                transaction_date=date(2026, 4, 6),
+            ),
+            GoalContribution(
+                goal_id=goal.id,
+                amount=Decimal("100.00"),
+                contribution_date=date(2026, 4, 7),
+                description="Ahorro mensual",
+            ),
+        ))
+        self.session.commit()
+
+        result = dashboard_summary(
+            self.session,
+            self.owner.id,
+            date_from=date(2026, 4, 1),
+            date_to=date(2026, 4, 30),
+        )
+
+        self.assertEqual(result["allocation"], {
+            "income": "1000.00",
+            "expense": "300.00",
+            "savings": "100.00",
+            "available": "600.00",
+        })
+        self.assertEqual(result["available_balance"], "600.00")
+
+    def test_dashboard_shows_monthly_category_budget_percentage_and_remaining(self) -> None:
+        today = date.today()
+        month_start = today.replace(day=1)
+        transport = Category(
+            user_id=self.owner.id,
+            name="Transporte",
+            type="gasto",
+            color="#2563eb",
+            icon="bi-bus-front",
+        )
+        self.session.add(transport)
+        self.session.flush()
+        self.session.add_all((
+            Budget(
+                user_id=self.owner.id,
+                category_id=self.category.id,
+                month_start=month_start,
+                amount=Decimal("100.00"),
+            ),
+            Transaction(
+                user_id=self.owner.id,
+                category_id=self.category.id,
+                type="gasto",
+                amount=Decimal("40.00"),
+                description="Compra de alimentos",
+                transaction_date=today,
+            ),
+            Transaction(
+                user_id=self.owner.id,
+                category_id=transport.id,
+                type="gasto",
+                amount=Decimal("15.00"),
+                description="Pasaje",
+                transaction_date=today,
+            ),
+        ))
+        self.session.commit()
+
+        result = dashboard_summary(self.session, self.owner.id)
+        categories = {
+            item["category_id"]: item
+            for item in result["monthly_category_budgets"]
+        }
+
+        self.assertEqual(categories[self.category.id]["spent"], "40.00")
+        self.assertEqual(categories[self.category.id]["budget"], "100.00")
+        self.assertEqual(categories[self.category.id]["remaining"], "60.00")
+        self.assertEqual(categories[self.category.id]["used_percentage"], "40.00")
+        self.assertEqual(categories[self.category.id]["expense_share"], "72.73")
+        self.assertEqual(categories[transport.id]["spent"], "15.00")
+        self.assertIsNone(categories[transport.id]["budget"])
+        self.assertIsNone(categories[transport.id]["remaining"])
+
+    def test_profile_and_password_updates_are_persisted(self) -> None:
+        self.owner.password_hash = get_password_hash("Password123!")
+        self.session.commit()
+
+        updated = update_profile(
+            UserUpdate(name="Nueva Persona", email="nueva@example.com"),
+            self.session,
+            self.owner,
+        )
+        self.assertEqual(updated.name, "Nueva Persona")
+        self.assertEqual(updated.email, "nueva@example.com")
+
+        change_password(
+            PasswordUpdate(
+                current_password="Password123!",
+                new_password="NuevaClave123!",
+            ),
+            self.session,
+            self.owner,
+        )
+        self.session.refresh(self.owner)
+        self.assertTrue(verify_password("NuevaClave123!", self.owner.password_hash))
+
+    def test_linked_category_is_deactivated_instead_of_deleted(self) -> None:
+        transaction = Transaction(
+            user_id=self.owner.id,
+            category_id=self.category.id,
+            type="gasto",
+            amount=Decimal("10.00"),
+            description="Compra",
+            transaction_date=date(2026, 4, 10),
+        )
+        self.session.add(transaction)
+        self.session.commit()
+
+        delete_category(self.category.id, self.session, self.owner)
+        self.session.refresh(self.category)
+
+        self.assertFalse(self.category.is_active)
+        self.assertIsNotNone(self.session.get(Category, self.category.id))

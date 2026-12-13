@@ -131,7 +131,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       categories.filter((category) => category.is_active),
       'Seleccione categoría',
     );
-    document.getElementById('fechaIngreso').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('fechaIngreso').value = getLocalDateString();
   }
 
   function openForm(income = null) {

@@ -207,10 +207,7 @@ def delete_category(
         select(Budget.id).where(Budget.category_id == category_id).limit(1)
     )
     if linked_transaction is not None or linked_budget is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="La categoría no puede eliminarse porque tiene movimientos o presupuestos asociados; puedes desactivarla",
-        )
-
-    db.delete(category)
+        category.is_active = False
+    else:
+        db.delete(category)
     db.commit()

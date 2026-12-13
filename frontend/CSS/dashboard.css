@@ -1033,6 +1033,18 @@ body {
       font-weight: 700;
 }
 
+.dashboard-donut-value.is-stable {
+      fill: #34d399;
+}
+
+.dashboard-donut-value.is-near {
+      fill: #c084fc;
+}
+
+.dashboard-donut-value.is-over {
+      fill: #fb7185;
+}
+
 .dashboard-chart-legend {
       display: grid;
       gap: 10px;
@@ -1080,6 +1092,18 @@ body {
       color: #f8fafc;
 }
 
+.dashboard-risk-text.is-stable {
+      color: #34d399;
+}
+
+.dashboard-risk-text.is-near {
+      color: #c084fc;
+}
+
+.dashboard-risk-text.is-over {
+      color: #fb7185;
+}
+
 .dashboard-bar-track {
       height: 13px;
       overflow: hidden;
@@ -1125,6 +1149,158 @@ body {
 .dashboard-recent {
       margin-top: 24px;
       margin-bottom: 32px;
+}
+
+.dashboard-category-budget-panel {
+      margin-top: 24px;
+}
+
+.dashboard-category-budget-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+}
+
+.dashboard-category-budget {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid rgba(148, 163, 184, .16);
+      border-radius: 14px;
+      background: rgba(30, 41, 59, .58);
+}
+
+.dashboard-category-budget.is-stable {
+      border-color: rgba(52, 211, 153, .3);
+}
+
+.dashboard-category-budget.is-near {
+      border-color: rgba(192, 132, 252, .45);
+      background: rgba(88, 28, 135, .16);
+}
+
+.dashboard-category-budget.is-over {
+      border-color: rgba(251, 113, 133, .55);
+      background: rgba(127, 29, 29, .2);
+}
+
+.dashboard-category-budget-heading,
+.dashboard-category-budget-details {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+}
+
+.dashboard-category-budget-heading h3 {
+      margin: 0;
+      color: #f1f5f9;
+      font-size: .95rem;
+}
+
+.dashboard-category-budget-heading strong {
+      color: #aebbd0;
+      font-size: .78rem;
+      text-align: right;
+      white-space: nowrap;
+}
+
+.dashboard-risk-badge {
+      flex: 0 0 auto;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: .72rem;
+      font-weight: 700;
+      text-align: right;
+      white-space: nowrap;
+}
+
+.dashboard-risk-badge.is-stable {
+      background: rgba(52, 211, 153, .13);
+      color: #6ee7b7;
+}
+
+.dashboard-risk-badge.is-near {
+      background: rgba(192, 132, 252, .16);
+      color: #d8b4fe;
+}
+
+.dashboard-risk-badge.is-over {
+      background: rgba(251, 113, 133, .16);
+      color: #fda4af;
+}
+
+.dashboard-risk-badge.is-unbudgeted {
+      background: rgba(148, 163, 184, .13);
+      color: #cbd5e1;
+}
+
+.dashboard-category-budget-track {
+      height: 9px;
+      margin-top: 13px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, .18);
+}
+
+.dashboard-category-budget-track span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      transition: width 250ms ease;
+}
+
+.dashboard-risk-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      margin: 0 0 16px;
+      color: #aebbd0;
+      font-size: .78rem;
+}
+
+.dashboard-risk-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+}
+
+.dashboard-risk-legend i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+}
+
+.dashboard-risk-legend i.is-stable {
+      background: #34d399;
+}
+
+.dashboard-risk-legend i.is-near {
+      background: #c084fc;
+}
+
+.dashboard-risk-legend i.is-over {
+      background: #fb7185;
+}
+
+.dashboard-category-budget-track.is-unbudgeted {
+      background: repeating-linear-gradient(
+            135deg,
+            rgba(148, 163, 184, .12),
+            rgba(148, 163, 184, .12) 5px,
+            transparent 5px,
+            transparent 10px
+      );
+}
+
+.dashboard-category-budget-details {
+      margin-top: 10px;
+      color: #aebbd0;
+      font-size: .8rem;
+}
+
+.dashboard-category-budget-details strong {
+      color: #d7dfeb;
+      text-align: right;
 }
 
 .dashboard-section-heading {
@@ -1181,6 +1357,18 @@ body {
       white-space: normal;
 }
 
+.dashboard-chart-caption.is-stable {
+      color: #6ee7b7;
+}
+
+.dashboard-chart-caption.is-near {
+      color: #d8b4fe;
+}
+
+.dashboard-chart-caption.is-over {
+      color: #fda4af;
+}
+
 @media (max-width: 900px) {
       .dashboard-filters {
             align-items: flex-start;
@@ -1197,6 +1385,10 @@ body {
 }
 
 @media (max-width: 560px) {
+      .dashboard-category-budget-list {
+            grid-template-columns: minmax(0, 1fr);
+      }
+
       .dashboard-custom-range {
             width: 100%;
             align-items: stretch;

@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function setDefaultDate() {
-    if (fechaInput) fechaInput.value = new Date().toISOString().slice(0, 10);
+    if (fechaInput) fechaInput.value = getLocalDateString();
   }
 
   function toggleCustomDate() {
@@ -96,7 +96,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!resumenCategorias) return;
 
     try {
-      const monthStart = `${new Date().toISOString().slice(0, 7)}-01`;
+      const monthStart = `${getLocalDateString().slice(0, 7)}-01`;
       const [charts, budgets] = await Promise.all([
         getDashboardChartsApi(),
         getBudgetsApi({ month_start: monthStart }),
@@ -266,7 +266,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       description: document.getElementById('descripcion').value.trim(),
       amount: document.getElementById('monto').value,
       transaction_date: usarFechaActual?.checked
-        ? new Date().toISOString().slice(0, 10)
+        ? getLocalDateString()
         : fechaInput.value,
       payment_method: document.getElementById('metodoPago').value,
       notes: document.getElementById('notasGasto').value.trim(),

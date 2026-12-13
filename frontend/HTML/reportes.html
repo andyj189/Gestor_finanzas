@@ -8,6 +8,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../CSS/dashboard.css">
     <link rel="stylesheet" href="../CSS/components.css">
+    <link rel="stylesheet" href="../CSS/theme.css?v=professional">
 </head>
 <body>
     <div class="container py-5">
@@ -15,6 +16,18 @@
             <div>
                 <h1 class="fw-bold">Reportes</h1>
                 <p class="text-muted mb-0">Resumen de tus finanzas</p>
+            </div>
+
+            <div class="dashboard-filters mb-4">
+                <label for="reportPeriod">Periodo
+                    <select id="reportPeriod" class="form-select">
+                        <option value="month">Este mes</option>
+                        <option value="today">Hoy</option>
+                        <option value="week">Esta semana</option>
+                        <option value="three-months">Últimos tres meses</option>
+                        <option value="year">Este año</option>
+                    </select>
+                </label>
             </div>
             <a href="Dashboard.html" class="btn btn-outline-primary">Volver al dashboard</a>
         </div>
@@ -25,6 +38,21 @@
                     <div class="card-body">
                         <h6 class="text-muted">Ingresos</h6>
                         <h3 id="reportIngresos">S/ 0.00</h3>
+                    </div>
+
+                    <div class="row g-4 mt-1">
+                        <div class="col-lg-6">
+                            <div class="dashboard-panel h-100">
+                                <h2>Gastos por categoría</h2>
+                                <div id="reportExpenseCategories" class="dashboard-chart"></div>
+                            </div>
+                        </div>
+                        <div class="col-lg-6">
+                            <div class="dashboard-panel h-100">
+                                <h2>Evolución mensual</h2>
+                                <div id="reportEvolution" class="dashboard-chart"></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -58,6 +86,7 @@
     <script src="../JS/data.js"></script>
     <script src="../JS/api.js"></script>
     <script src="../JS/navigation.js"></script>
+    <script src="../JS/ui.js"></script>
     <script src="../JS/reportes.js"></script>
 </body>
 </html>

@@ -4,7 +4,9 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.models.budget import Budget
 from app.models.category import Category
+from app.models.goal import Goal, GoalContribution
 from app.models.transaction import Transaction
 
 
@@ -88,6 +90,69 @@ def grouped_category_totals(
     ]
 
 
+def monthly_category_budgets(
+    db: Session,
+    user_id: int,
+    month_start: date,
+    month_end: date,
+) -> list[dict]:
+    categories = db.execute(
+        select(Category.id, Category.name, Category.color, Category.is_active)
+        .where(
+            Category.type == "gasto",
+            (Category.user_id.is_(None)) | (Category.user_id == user_id),
+        )
+        .order_by(Category.name)
+    ).all()
+    budgets = dict(
+        db.execute(
+            select(Budget.category_id, Budget.amount).where(
+                Budget.user_id == user_id,
+                Budget.month_start == month_start,
+            )
+        ).all()
+    )
+    expenses = {
+        item["category_id"]: Decimal(item["total"])
+        for item in grouped_category_totals(
+            db, user_id, "gasto", month_start, month_end
+        )
+    }
+    total_expenses = sum(expenses.values(), Decimal("0.00"))
+
+    results = []
+    for category_id, name, color, is_active in categories:
+        spent = expenses.get(category_id, Decimal("0.00"))
+        budget = budgets.get(category_id)
+        if not is_active and spent == 0 and budget is None:
+            continue
+
+        remaining = budget - spent if budget is not None else None
+        used_percentage = (
+            spent / budget * Decimal("100") if budget is not None else None
+        )
+        expense_share = (
+            spent / total_expenses * Decimal("100")
+            if total_expenses > 0
+            else Decimal("0")
+        )
+        results.append({
+            "category_id": category_id,
+            "name": name,
+            "color": color,
+            "spent": decimal_text(spent),
+            "budget": decimal_text(budget) if budget is not None else None,
+            "remaining": decimal_text(remaining) if remaining is not None else None,
+            "used_percentage": (
+                decimal_text(used_percentage)
+                if used_percentage is not None
+                else None
+            ),
+            "expense_share": decimal_text(expense_share),
+        })
+    return results
+
+
 def monthly_evolution(
     db: Session,
     user_id: int,
@@ -142,6 +207,33 @@ def all_time_total(db: Session, user_id: int, transaction_type: str) -> Decimal:
     return Decimal(str(value or 0))
 
 
+def savings_total(
+    db: Session,
+    user_id: int,
+    date_from: date,
+    date_to: date,
+) -> Decimal:
+    value = db.scalar(
+        select(func.coalesce(func.sum(GoalContribution.amount), 0))
+        .join(Goal, Goal.id == GoalContribution.goal_id)
+        .where(
+            Goal.user_id == user_id,
+            GoalContribution.contribution_date >= date_from,
+            GoalContribution.contribution_date < date_to,
+        )
+    )
+    return Decimal(str(value or 0))
+
+
+def all_time_savings(db: Session, user_id: int) -> Decimal:
+    value = db.scalar(
+        select(func.coalesce(func.sum(GoalContribution.amount), 0))
+        .join(Goal, Goal.id == GoalContribution.goal_id)
+        .where(Goal.user_id == user_id)
+    )
+    return Decimal(str(value or 0))
+
+
 def dashboard_summary(
     db: Session,
     user_id: int,
@@ -161,6 +253,8 @@ def dashboard_summary(
 
     income = period_total(db, user_id, "ingreso", period_start, period_end)
     expense = period_total(db, user_id, "gasto", period_start, period_end)
+    savings = savings_total(db, user_id, period_start, period_end)
+    available = income - expense - savings
     if period_type == "month":
         comparison_end = first_day_of_month(period_start)
         comparison_start = first_day_of_previous_month(comparison_end)
@@ -204,7 +298,14 @@ def dashboard_summary(
         "available_balance": decimal_text(
             all_time_total(db, user_id, "ingreso")
             - all_time_total(db, user_id, "gasto")
+            - all_time_savings(db, user_id)
         ),
+        "allocation": {
+            "income": decimal_text(income),
+            "expense": decimal_text(expense),
+            "savings": decimal_text(savings),
+            "available": decimal_text(max(available, Decimal("0.00"))),
+        },
         "comparison": {
             "period": {
                 "from": comparison_start.isoformat(),
@@ -235,6 +336,9 @@ def dashboard_summary(
         },
         "expenses_by_category": grouped_category_totals(
             db, user_id, "gasto", period_start, period_end
+        ),
+        "monthly_category_budgets": monthly_category_budgets(
+            db, user_id, current_start, current_end
         ),
         "income_by_category": grouped_category_totals(
             db, user_id, "ingreso", period_start, period_end
