@@ -97,6 +97,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     return element;
   }
 
+  function getUsageState(percentage) {
+    if (percentage > 100) {
+      return { label: 'Superado', className: 'is-over', color: '#fb7185' };
+    }
+    if (percentage >= 80) {
+      return { label: 'Cerca del límite', className: 'is-near', color: '#c084fc' };
+    }
+    return { label: 'En control', className: 'is-stable', color: '#34d399' };
+  }
+
   function showChartMessage(container, message) {
     const text = document.createElement('p');
     text.className = 'dashboard-empty';
@@ -177,7 +187,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       name.className = 'dashboard-legend-name';
       name.textContent = item.name;
       const amount = document.createElement('strong');
-      amount.textContent = formatMoney(Number(item.total));
+      const share = (Number(item.total) / total) * 100;
+      amount.textContent = `${formatMoney(Number(item.total))} · ${share.toFixed(1)}%`;
       listItem.append(marker, name, amount);
       legend.appendChild(listItem);
     });
@@ -185,13 +196,189 @@ document.addEventListener('DOMContentLoaded', async () => {
     container.appendChild(layout);
   }
 
-  function renderIncomeExpense(totals) {
+  function renderCategoryBudgets(items) {
+    const container = document.getElementById('dashboardCategoryBudgets');
+    container.replaceChildren();
+    if (!Array.isArray(items) || items.length === 0) {
+      showChartMessage(container, 'No hay categorías de gasto para mostrar.');
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    items.forEach((item) => {
+      const card = document.createElement('article');
+      card.className = 'dashboard-category-budget';
+
+      const heading = document.createElement('div');
+      heading.className = 'dashboard-category-budget-heading';
+      const name = document.createElement('h3');
+      name.textContent = item.name;
+      const budget = item.budget === null ? null : Number(item.budget);
+      const spent = Number(item.spent);
+      const percentage = budget === null ? null : Number(item.used_percentage);
+      const state = percentage === null ? null : getUsageState(percentage);
+      card.classList.add(state ? state.className : 'is-unbudgeted');
+      const percentageLabel = document.createElement('strong');
+      percentageLabel.className = state
+        ? `dashboard-risk-badge ${state.className}`
+        : 'dashboard-risk-badge is-unbudgeted';
+      percentageLabel.textContent = percentage === null
+        ? 'Sin presupuesto'
+        : `${state.label} · ${percentage.toFixed(1)}%`;
+      heading.append(name, percentageLabel);
+
+      const track = document.createElement('div');
+      track.className = 'dashboard-category-budget-track';
+      if (budget !== null) {
+        const bar = document.createElement('span');
+        const cappedPercentage = Math.min(Math.max(percentage, 0), 100);
+        bar.style.width = `${cappedPercentage}%`;
+        bar.style.backgroundColor = state.color;
+        track.classList.add(state.className);
+        track.setAttribute('role', 'progressbar');
+        track.setAttribute('aria-label', `Presupuesto de ${item.name}`);
+        track.setAttribute('aria-valuemin', '0');
+        track.setAttribute('aria-valuemax', '100');
+        track.setAttribute('aria-valuenow', String(cappedPercentage));
+        track.setAttribute('aria-valuetext', `${state.label}: ${percentage.toFixed(1)}% usado`);
+        track.appendChild(bar);
+      } else {
+        track.classList.add('is-unbudgeted');
+        track.setAttribute('aria-label', `Sin presupuesto mensual para ${item.name}`);
+      }
+
+      const details = document.createElement('div');
+      details.className = 'dashboard-category-budget-details';
+      const spentLabel = document.createElement('span');
+      const remainingLabel = document.createElement('strong');
+      if (budget === null) {
+        spentLabel.textContent = `Gastado este mes: ${formatMoney(spent)}`;
+        remainingLabel.textContent = 'Define un presupuesto para ver el disponible';
+      } else {
+        spentLabel.textContent = `${formatMoney(spent)} de ${formatMoney(budget)}`;
+        const remaining = Number(item.remaining);
+        remainingLabel.textContent = remaining >= 0
+          ? `Disponible: ${formatMoney(remaining)}`
+          : `Excedido por: ${formatMoney(Math.abs(remaining))}`;
+      }
+      details.append(spentLabel, remainingLabel);
+      card.append(heading, track, details);
+      fragment.appendChild(card);
+    });
+    container.appendChild(fragment);
+  }
+
+  function renderFinancialAllocation(allocation) {
+    const container = document.getElementById('chartFinancialAllocation');
+    container.replaceChildren();
+    const income = Number(allocation.income);
+    const expense = Number(allocation.expense);
+    if (income <= 0) {
+      showChartMessage(container, 'No hay ingresos en este periodo para calcular el porcentaje gastado.');
+      return;
+    }
+
+    const expensePercentage = (expense / income) * 100;
+    const state = getUsageState(expensePercentage);
+    const plottedExpense = Math.min(expense, income);
+    const items = [
+      {
+        label: 'Gastos',
+        value: plottedExpense,
+        amount: expense,
+        percentage: expensePercentage,
+        color: state.color,
+      },
+      {
+        label: 'Resto de ingresos',
+        value: Math.max(income - expense, 0),
+        amount: Math.max(income - expense, 0),
+        percentage: Math.max(100 - expensePercentage, 0),
+        color: '#64748b',
+      },
+    ];
+
+    const layout = document.createElement('div');
+    layout.className = 'dashboard-donut-layout';
+    const svg = createSvgElement('svg', {
+      viewBox: '0 0 180 180',
+      role: 'img',
+      'aria-label': `Gastos equivalen al ${expensePercentage.toFixed(1)}% de los ingresos`,
+    });
+    const circumference = 2 * Math.PI * 58;
+    svg.appendChild(createSvgElement('circle', {
+      cx: 90,
+      cy: 90,
+      r: 58,
+      fill: 'none',
+      stroke: 'rgba(148, 163, 184, 0.18)',
+      'stroke-width': 24,
+    }));
+
+    let offset = 0;
+    items.forEach((item) => {
+      const segmentLength = (item.value / income) * circumference;
+      if (segmentLength > 0) {
+        svg.appendChild(createSvgElement('circle', {
+          cx: 90,
+          cy: 90,
+          r: 58,
+          fill: 'none',
+          stroke: item.color,
+          'stroke-width': 24,
+          'stroke-dasharray': `${segmentLength} ${circumference - segmentLength}`,
+          'stroke-dashoffset': -offset,
+          transform: 'rotate(-90 90 90)',
+        }));
+      }
+      offset += segmentLength;
+    });
+
+    const centerLabel = createSvgElement('text', {
+      x: 90,
+      y: 86,
+      'text-anchor': 'middle',
+      class: 'dashboard-donut-label',
+    });
+    centerLabel.textContent = 'Gastado';
+    const centerValue = createSvgElement('text', {
+      x: 90,
+      y: 107,
+      'text-anchor': 'middle',
+      class: `dashboard-donut-value ${state.className}`,
+    });
+    centerValue.textContent = `${expensePercentage.toFixed(1)}%`;
+    svg.append(centerLabel, centerValue);
+
+    const legend = document.createElement('ul');
+    legend.className = 'dashboard-chart-legend';
+    items.forEach((item) => {
+      const listItem = document.createElement('li');
+      const marker = document.createElement('span');
+      marker.className = 'dashboard-legend-marker';
+      marker.style.backgroundColor = item.color;
+      const name = document.createElement('span');
+      name.className = 'dashboard-legend-name';
+      name.textContent = item.label;
+      const amount = document.createElement('strong');
+      amount.textContent = `${formatMoney(item.amount)} · ${item.percentage.toFixed(1)}%`;
+      listItem.append(marker, name, amount);
+      legend.appendChild(listItem);
+    });
+    layout.append(svg, legend);
+    container.appendChild(layout);
+  }
+
+  function renderIncomeExpense(totals, allocation) {
     const container = document.getElementById('chartIncomeExpense');
     container.replaceChildren();
     const items = [
       { label: 'Ingresos', value: Number(totals.income), color: '#34d399' },
       { label: 'Gastos', value: Number(totals.expense), color: '#fb7185' },
+      { label: 'Ahorro en metas', value: Number(allocation?.savings || 0), color: '#60a5fa' },
+      { label: 'Disponible', value: Number(allocation?.available || 0), color: '#94a3b8' },
     ];
+    const income = Number(totals.income);
     const max = Math.max(...items.map((item) => item.value), 0);
     if (max === 0) {
       showChartMessage(container, 'No hay ingresos ni gastos para este periodo.');
@@ -206,18 +393,33 @@ document.addEventListener('DOMContentLoaded', async () => {
       const label = document.createElement('span');
       label.textContent = item.label;
       const value = document.createElement('strong');
-      value.textContent = formatMoney(item.value);
+      const percentage = income > 0 ? (item.value / income) * 100 : null;
+      const state = item.label === 'Gastos'
+        ? getUsageState(percentage === null && item.value > 0 ? Infinity : percentage || 0)
+        : null;
+      value.textContent = percentage === null
+        ? `${formatMoney(item.value)} · sin ingresos base`
+        : `${formatMoney(item.value)} · ${percentage.toFixed(1)}% de ingresos`;
+      if (state) value.classList.add('dashboard-risk-text', state.className);
       heading.append(label, value);
 
       const track = document.createElement('div');
       track.className = 'dashboard-bar-track';
       const bar = document.createElement('span');
-      bar.style.width = `${(item.value / max) * 100}%`;
-      bar.style.backgroundColor = item.color;
+      const barPercentage = percentage === null
+        ? (max > 0 ? (item.value / max) * 100 : 0)
+        : Math.min(Math.max(percentage, 0), 100);
+      bar.style.width = `${barPercentage}%`;
+      bar.style.backgroundColor = state ? state.color : item.color;
+      if (state) track.classList.add(state.className);
       track.appendChild(bar);
       row.append(heading, track);
       container.appendChild(row);
     });
+    const caption = document.createElement('p');
+    caption.className = 'dashboard-chart-caption';
+    caption.textContent = 'Gastos, ahorro y disponible se comparan con los ingresos del periodo.';
+    container.appendChild(caption);
   }
 
   function renderLineChart(containerId, items, key, label, color, allowNegative = false) {
@@ -246,6 +448,35 @@ document.addEventListener('DOMContentLoaded', async () => {
         : padding.left + (index / (items.length - 1)) * chartWidth;
       return { x, y: yForValue(value), value };
     });
+    const pointState = (item) => {
+      const value = Number(item[key]);
+      const income = Number(item.ingreso);
+      if (key === 'gasto') {
+        return income > 0
+          ? getUsageState((value / income) * 100)
+          : (value > 0 ? getUsageState(Infinity) : null);
+      }
+      if (key === 'balance') {
+        if (value < 0) {
+          return { label: 'Déficit', className: 'is-over', color: '#fb7185' };
+        }
+        if (income > 0 && (value / income) * 100 < 20) {
+          return { label: 'Balance ajustado', className: 'is-near', color: '#c084fc' };
+        }
+        return income > 0
+          ? { label: 'Balance estable', className: 'is-stable', color: '#34d399' }
+          : null;
+      }
+      return null;
+    };
+    const pointDescription = (item) => {
+      const income = Number(item.ingreso);
+      const ratio = income > 0
+        ? `${((Number(item[key]) / income) * 100).toFixed(1)}% de ingresos`
+        : 'sin ingresos base';
+      const metric = key === 'gasto' ? 'Gasto' : 'Balance';
+      return `${item.period}: ${metric} ${formatMoney(Number(item[key]))} · ${ratio}`;
+    };
     const svg = createSvgElement('svg', {
       viewBox: `0 0 ${width} ${height}`,
       role: 'img',
@@ -273,21 +504,29 @@ document.addEventListener('DOMContentLoaded', async () => {
       }));
     }
 
-    svg.appendChild(createSvgElement('polyline', {
-      points: points.map((point) => `${point.x},${point.y}`).join(' '),
-      fill: 'none',
-      stroke: color,
-      'stroke-width': 3,
-      'stroke-linecap': 'round',
-      'stroke-linejoin': 'round',
-    }));
-    points.forEach((point) => {
-      svg.appendChild(createSvgElement('circle', {
+    points.forEach((point, index) => {
+      if (index > 0) {
+        const state = pointState(items[index]);
+        svg.appendChild(createSvgElement('line', {
+          x1: points[index - 1].x,
+          y1: points[index - 1].y,
+          x2: point.x,
+          y2: point.y,
+          stroke: state?.color || color,
+          'stroke-width': 3,
+          'stroke-linecap': 'round',
+        }));
+      }
+      const marker = createSvgElement('circle', {
         cx: point.x,
         cy: point.y,
-        r: 4,
-        fill: color,
-      }));
+        r: 5,
+        fill: pointState(items[index])?.color || color,
+      });
+      const tooltip = createSvgElement('title');
+      tooltip.textContent = pointDescription(items[index]);
+      marker.appendChild(tooltip);
+      svg.appendChild(marker);
     });
     const labelIndices = new Set([0, items.length - 1]);
     if (items.length > 4) {
@@ -306,7 +545,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const summary = document.createElement('p');
     summary.className = 'dashboard-chart-caption';
     const lastValue = values[values.length - 1];
-    summary.textContent = `${items[items.length - 1].period}: ${formatMoney(lastValue)}`;
+    const lastItem = items[items.length - 1];
+    const state = pointState(lastItem);
+    if (state) summary.classList.add(state.className);
+    summary.textContent = pointDescription(lastItem);
     container.append(svg, summary);
   }
 
@@ -359,7 +601,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       `${summary.period.from} al ${summary.period.to}`,
     );
     renderExpenseCategories(summary.expenses_by_category);
-    renderIncomeExpense(summary.totals);
+    renderCategoryBudgets(summary.monthly_category_budgets);
+    renderFinancialAllocation(summary.allocation);
+    renderIncomeExpense(summary.totals, summary.allocation);
     renderLineChart(
       'chartMonthlyExpenses',
       summary.evolution,
@@ -397,17 +641,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     status.textContent = 'Actualizando resumen financiero...';
+    document.querySelector('.app')?.setAttribute('aria-busy', 'true');
     showTableMessage('Cargando movimientos...');
 
     try {
-      const [summaryResult, movementResult] = await Promise.allSettled([
+      const [summaryResult, movementResult, categoryResult] = await Promise.allSettled([
         getDashboardSummaryApi(dates),
         getTransactionsApi({
           date_from: dates.date_from,
           date_to: dates.date_to,
           page: 1,
-          limit: 5,
+          limit: 20,
         }),
+        getCategoriesApi('', true),
       ]);
       if (summaryResult.status === 'rejected') {
         throw summaryResult.reason;
@@ -422,10 +668,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (movementResult.status === 'rejected') {
         showAppToast(movementResult.reason.message, 'error');
       }
+      if (categoryResult.status === 'fulfilled') {
+        categoryNames = new Map(
+          categoryResult.value.map((category) => [category.id, category.name]),
+        );
+        if (movementResult.status === 'fulfilled') {
+          renderRecentMovements(movementResult.value.items);
+        }
+      }
     } catch (error) {
       status.textContent = `No se pudo cargar el Dashboard: ${error.message}`;
       showAppToast(error.message, 'error');
     } finally {
+      document.querySelector('.app')?.setAttribute('aria-busy', 'false');
       isLoading = false;
       if (refreshQueued) scheduleRefresh();
     }
@@ -478,6 +733,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   document.getElementById('dashboardApplyRange').addEventListener('click', loadDashboard);
   window.addEventListener('financeflow:transactions-changed', scheduleRefresh);
+  window.addEventListener('financeflow:categories-changed', scheduleRefresh);
+  window.addEventListener('financeflow:budgets-changed', scheduleRefresh);
+  window.addEventListener('financeflow:goals-changed', scheduleRefresh);
   window.addEventListener('focus', scheduleRefresh);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') scheduleRefresh();
@@ -485,6 +743,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (typeof BroadcastChannel !== 'undefined') {
     const transactionChannel = new BroadcastChannel('financeflow-transactions');
     transactionChannel.addEventListener('message', scheduleRefresh);
+    const categoryChannel = new BroadcastChannel('financeflow-categories');
+    categoryChannel.addEventListener('message', scheduleRefresh);
   }
 
   window.updateDashboardValues = loadDashboard;

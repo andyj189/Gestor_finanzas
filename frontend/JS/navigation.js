@@ -1,6 +1,11 @@
 document.addEventListener('DOMContentLoaded', () => {
+  if (document.querySelector('.ff-sidebar')) return;
+
   const body = document.body;
-  const pageName = window.location.pathname.split('/').pop().toLowerCase();
+  const pageName = decodeURIComponent(window.location.pathname)
+    .split('/')
+    .pop()
+    .toLowerCase();
   const navigationItems = [
     { label: 'Dashboard', href: 'Dashboard.html', icon: 'bi-grid-1x2-fill', page: 'dashboard.html' },
     { label: 'Movimientos', href: 'movimientos.html', icon: 'bi-arrow-left-right', page: 'movimientos.html' },
@@ -39,6 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
   sidebar.className = 'ff-sidebar';
   sidebar.id = 'financeflowNavigation';
   sidebar.setAttribute('aria-label', 'Navegación principal');
+  sidebar.setAttribute('aria-hidden', 'false');
 
   const links = navigationItems.map((item) => {
     const active = item.page === pageName;
@@ -65,11 +71,21 @@ document.addEventListener('DOMContentLoaded', () => {
   let isOpen = !mobileViewport.matches;
 
   function applyMenuState() {
-    body.classList.toggle('ff-nav-expanded', isOpen && mobileViewport.matches);
-    body.classList.toggle('ff-nav-collapsed', !isOpen && !mobileViewport.matches);
+    const mobileOpen = mobileViewport.matches && isOpen;
+    const desktopCollapsed = !mobileViewport.matches && !isOpen;
+
+    body.classList.toggle('ff-nav-expanded', mobileOpen);
+    body.classList.toggle('ff-nav-collapsed', desktopCollapsed);
+    body.classList.toggle('ff-nav-mobile-open', mobileOpen);
     toggle.setAttribute('aria-expanded', String(isOpen));
     toggle.setAttribute('aria-label', isOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación');
     toggle.innerHTML = `<i class="bi ${isOpen ? 'bi-x-lg' : 'bi-list'}" aria-hidden="true"></i>`;
+    sidebar.setAttribute('aria-hidden', String(mobileViewport.matches && !isOpen));
+    if (mobileViewport.matches) {
+      body.style.overflow = mobileOpen ? 'hidden' : '';
+    } else {
+      body.style.overflow = '';
+    }
   }
 
   function closeMenu() {
@@ -80,6 +96,10 @@ document.addEventListener('DOMContentLoaded', () => {
   toggle.addEventListener('click', () => {
     isOpen = !isOpen;
     applyMenuState();
+    if (isOpen) {
+      const activeLink = sidebar.querySelector('[aria-current="page"]');
+      (activeLink || sidebar.querySelector('a'))?.focus();
+    }
   });
   overlay.addEventListener('click', closeMenu);
   sidebar.querySelectorAll('a').forEach((link) => {

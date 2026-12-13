@@ -26,10 +26,19 @@ async function apiRequest(path, options = {}) {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers,
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      headers,
+    });
+  } catch (error) {
+    const networkError = new Error(
+      'No se pudo conectar con el servidor. Verifica que el backend esté activo.',
+    );
+    networkError.status = 0;
+    throw networkError;
+  }
 
   if (response.status === 204) {
     return null;
@@ -73,6 +82,20 @@ async function getCurrentProfileApi() {
   return apiRequest('/api/auth/me');
 }
 
+async function updateCurrentProfileApi(payload) {
+  return apiRequest('/api/auth/me', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+async function changePasswordApi(payload) {
+  return apiRequest('/api/auth/password', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
 async function getCategoriesApi(categoryType = '', includeInactive = false) {
   const query = new URLSearchParams();
   if (categoryType) query.set('category_type', categoryType);
@@ -82,23 +105,38 @@ async function getCategoriesApi(categoryType = '', includeInactive = false) {
 }
 
 async function createCategoryApi(payload) {
-  return apiRequest('/api/categories', {
+  const category = await apiRequest('/api/categories', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  notifyCategoryChange();
+  return category;
 }
 
 async function updateCategoryApi(categoryId, payload) {
-  return apiRequest(`/api/categories/${categoryId}`, {
+  const category = await apiRequest(`/api/categories/${categoryId}`, {
     method: 'PUT',
     body: JSON.stringify(payload),
   });
+  notifyCategoryChange();
+  return category;
 }
 
 async function deleteCategoryApi(categoryId) {
-  return apiRequest(`/api/categories/${categoryId}`, {
+  const result = await apiRequest(`/api/categories/${categoryId}`, {
     method: 'DELETE',
   });
+  notifyCategoryChange();
+  return result;
+}
+
+function notifyCategoryChange() {
+  window.dispatchEvent(new Event('financeflow:categories-changed'));
+  if (typeof BroadcastChannel !== 'undefined') {
+    const channel = new BroadcastChannel('financeflow-categories');
+    channel.postMessage({ changedAt: Date.now() });
+    channel.close();
+  }
 }
 
 async function getBudgetsApi(params = {}) {
@@ -113,23 +151,45 @@ async function getBudgetsApi(params = {}) {
 }
 
 function createBudgetApi(payload) {
-  return apiRequest('/api/budgets', {
+  const budget = apiRequest('/api/budgets', {
     method: 'POST',
     body: JSON.stringify(payload),
+  });
+  return budget.then((result) => {
+    notifyFinanceChange('financeflow:budgets-changed');
+    return result;
   });
 }
 
 function updateBudgetApi(budgetId, payload) {
-  return apiRequest(`/api/budgets/${budgetId}`, {
+  const budget = apiRequest(`/api/budgets/${budgetId}`, {
     method: 'PUT',
     body: JSON.stringify(payload),
+  });
+  return budget.then((result) => {
+    notifyFinanceChange('financeflow:budgets-changed');
+    return result;
   });
 }
 
 function deleteBudgetApi(budgetId) {
-  return apiRequest(`/api/budgets/${budgetId}`, {
+  const result = apiRequest(`/api/budgets/${budgetId}`, {
     method: 'DELETE',
   });
+  return result.then((value) => {
+    notifyFinanceChange('financeflow:budgets-changed');
+    return value;
+  });
+}
+
+function notifyFinanceChange(eventName) {
+  window.dispatchEvent(new Event(eventName));
+  if (typeof BroadcastChannel !== 'undefined') {
+    const channelName = eventName.replace('financeflow:', 'financeflow-');
+    const channel = new BroadcastChannel(channelName);
+    channel.postMessage({ changedAt: Date.now() });
+    channel.close();
+  }
 }
 
 async function getTransactionsApi(params = {}) {
@@ -170,12 +230,7 @@ async function deleteTransactionApi(transactionId) {
 }
 
 function notifyTransactionChange() {
-  window.dispatchEvent(new Event('financeflow:transactions-changed'));
-  if (typeof BroadcastChannel !== 'undefined') {
-    const channel = new BroadcastChannel('financeflow-transactions');
-    channel.postMessage({ changedAt: Date.now() });
-    channel.close();
-  }
+  notifyFinanceChange('financeflow:transactions-changed');
 }
 
 async function getDashboardSummaryApi(params = {}) {
@@ -194,30 +249,38 @@ async function getGoalsApi() {
 }
 
 async function createGoalApi(payload) {
-  return apiRequest('/api/goals', {
+  const goal = await apiRequest('/api/goals', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  notifyFinanceChange('financeflow:goals-changed');
+  return goal;
 }
 
 async function updateGoalApi(goalId, payload) {
-  return apiRequest(`/api/goals/${goalId}`, {
+  const goal = await apiRequest(`/api/goals/${goalId}`, {
     method: 'PUT',
     body: JSON.stringify(payload),
   });
+  notifyFinanceChange('financeflow:goals-changed');
+  return goal;
 }
 
 async function deleteGoalApi(goalId) {
-  return apiRequest(`/api/goals/${goalId}`, {
+  const result = await apiRequest(`/api/goals/${goalId}`, {
     method: 'DELETE',
   });
+  notifyFinanceChange('financeflow:goals-changed');
+  return result;
 }
 
 async function addGoalContributionApi(goalId, payload) {
-  return apiRequest(`/api/goals/${goalId}/contributions`, {
+  const result = await apiRequest(`/api/goals/${goalId}/contributions`, {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  notifyFinanceChange('financeflow:goals-changed');
+  return result;
 }
 
 async function getDashboardChartsApi(params = {}) {

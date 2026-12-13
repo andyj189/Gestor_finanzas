@@ -1,0 +1,133 @@
+.ff-toast-region {
+    position: fixed;
+    z-index: 2100;
+    top: 18px;
+    right: 18px;
+    display: grid;
+    width: min(390px, calc(100vw - 36px));
+    gap: 10px;
+    pointer-events: none;
+}
+
+.ff-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 14px 15px;
+    border: 1px solid #dce8e7;
+    border-left: 4px solid #168a77;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 14px 34px rgb(20 39 53 / 17%);
+    color: #233746;
+    opacity: 0;
+    pointer-events: auto;
+    transform: translateY(-8px);
+    animation: ff-toast-in 180ms ease-out forwards;
+}
+
+.ff-toast--error {
+    border-left-color: #c94f59;
+}
+
+.ff-toast--success .ff-toast-icon {
+    color: #168a77;
+}
+
+.ff-toast--error .ff-toast-icon {
+    color: #c94f59;
+}
+
+.ff-toast-icon {
+    margin-top: 1px;
+    font-size: 1.1rem;
+}
+
+.ff-toast-message {
+    flex: 1;
+    line-height: 1.45;
+}
+
+.ff-toast-close {
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    color: #738391;
+    cursor: pointer;
+    font-size: 1.1rem;
+}
+
+.ff-confirm-dialog {
+    width: min(440px, calc(100vw - 32px));
+    padding: 0;
+    border: 0;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 24px 70px rgb(10 25 36 / 28%);
+    color: #203342;
+}
+
+.ff-confirm-dialog::backdrop {
+    background: rgb(13 31 44 / 54%);
+    backdrop-filter: blur(2px);
+}
+
+.ff-confirm-content {
+    padding: 25px;
+}
+
+.ff-confirm-content h2 {
+    margin: 0 0 10px;
+    color: #203342;
+    font-size: 1.25rem;
+}
+
+.ff-confirm-content p {
+    margin: 0;
+    color: #5d7080;
+    line-height: 1.55;
+}
+
+.ff-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.ff-confirm-actions button {
+    min-width: 104px;
+    padding: 10px 15px;
+    border-radius: 10px;
+    font-weight: 650;
+}
+
+.ff-confirm-cancel {
+    border: 1px solid #d8e1e6;
+    background: #fff;
+    color: #455b6a;
+}
+
+.ff-confirm-submit {
+    background: #087f8c;
+    color: #fff;
+}
+
+.ff-confirm-submit.danger {
+    background: #b9434e;
+}
+
+@keyframes ff-toast-in {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ff-toast {
+        animation: none;
+        opacity: 1;
+        transform: none;
+    }
+}

@@ -220,6 +220,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('btnNuevaCategoria').addEventListener('click', () => openEditor());
   document.getElementById('cerrarCategoria').addEventListener('click', closeEditor);
+  modal.addEventListener('click', (event) => {
+    if (event.target === modal) closeEditor();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && modal.style.display === 'flex') closeEditor();
+  });
   search.addEventListener('input', renderCategories);
 
   await loadCategories();

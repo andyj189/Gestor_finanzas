@@ -58,6 +58,10 @@ def update_goal(
     if payload.description is not None:
         goal.description = payload.description
     if payload.target_amount is not None:
+        if payload.target_amount < goal.current_amount:
+            raise ValueError(
+                "El objetivo no puede ser menor que el ahorro acumulado"
+            )
         goal.target_amount = payload.target_amount
     if payload.deadline is not None:
         goal.deadline = payload.deadline
@@ -89,6 +93,14 @@ def add_goal_contribution(
     goal = get_goal(db, user_id, goal_id)
     if goal is None:
         raise LookupError("Meta no encontrada")
+
+    remaining = goal.target_amount - goal.current_amount
+    if remaining <= 0:
+        raise ValueError("Esta meta ya fue completada")
+    if payload.amount > remaining:
+        raise ValueError(
+            f"El aporte excede el objetivo; faltan {remaining:.2f}"
+        )
 
     contribution = GoalContribution(
         goal_id=goal.id,

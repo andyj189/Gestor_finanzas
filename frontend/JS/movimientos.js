@@ -140,6 +140,26 @@ document.addEventListener('DOMContentLoaded', async () => {
       loadMovements();
     }
   });
+  window.addEventListener('financeflow:transactions-changed', () => {
+    pageNumber = 1;
+    loadMovements();
+  });
+  window.addEventListener('financeflow:categories-changed', async () => {
+    try {
+      const categories = await getCategoriesApi('', true);
+      categoryNames = new Map(categories.map((category) => [category.id, category.name]));
+      renderItems((await getTransactionsApi({
+        page: pageNumber,
+        limit: 20,
+        transaction_type: typeFilter.value || undefined,
+        category_id: categoryFilter.value || undefined,
+        date_from: dateFromFilter.value || undefined,
+        date_to: dateToFilter.value || undefined,
+      })).items);
+    } catch (error) {
+      showMessage(error.message);
+    }
+  });
 
   await loadMovements();
 });

@@ -6,8 +6,9 @@
     <title>Dashboard | FinanceFlow</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="../CSS/dashboard.css?v=dashboard-dynamic">
+    <link rel="stylesheet" href="../CSS/dashboard.css?v=finance-risk-2">
     <link rel="stylesheet" href="../CSS/components.css">
+    <link rel="stylesheet" href="../CSS/theme.css?v=professional-2">
 </head>
 <body>
     <div class="app">
@@ -107,7 +108,11 @@
                     <div id="chartExpensesCategory" class="dashboard-chart"></div>
                 </article>
                 <article class="dashboard-panel">
-                    <h2>Ingresos frente a gastos</h2>
+                    <h2>Gastos frente a ingresos</h2>
+                    <div id="chartFinancialAllocation" class="dashboard-chart"></div>
+                </article>
+                <article class="dashboard-panel">
+                    <h2>Asignación del periodo</h2>
                     <div id="chartIncomeExpense" class="dashboard-chart"></div>
                 </article>
                 <article class="dashboard-panel">
@@ -120,11 +125,28 @@
                 </article>
             </section>
 
+            <section class="dashboard-panel dashboard-category-budget-panel" aria-label="Presupuesto mensual por categoría">
+                <div class="dashboard-section-heading">
+                    <div>
+                        <h2>Disponible para gastar por categoría</h2>
+                        <p>Presupuestos del mes actual, actualizados con tus movimientos.</p>
+                    </div>
+                </div>
+                <p class="dashboard-risk-legend" aria-label="Estados de uso del presupuesto">
+                    <span><i class="is-stable" aria-hidden="true"></i> Estable: menos de 80%</span>
+                    <span><i class="is-near" aria-hidden="true"></i> Cerca del límite: 80% a 100%</span>
+                    <span><i class="is-over" aria-hidden="true"></i> Superado: más de 100%</span>
+                </p>
+                <div id="dashboardCategoryBudgets" class="dashboard-category-budget-list">
+                    <p class="dashboard-empty">Cargando presupuestos por categoría...</p>
+                </div>
+            </section>
+
             <section class="dashboard-panel dashboard-recent" aria-label="Movimientos recientes">
                 <div class="dashboard-section-heading">
                     <div>
                         <h2>Movimientos recientes</h2>
-                        <p>Según el periodo seleccionado</p>
+                        <p>Últimos movimientos del periodo seleccionado</p>
                     </div>
                     <a href="movimientos.html">Ver todos</a>
                 </div>
@@ -152,6 +174,6 @@
     <script src="../JS/api.js"></script>
     <script src="../JS/navigation.js"></script>
     <script src="../JS/ui.js"></script>
-    <script src="../JS/script.js"></script>
+    <script src="../JS/script.js?v=finance-risk-2"></script>
 </body>
 </html>

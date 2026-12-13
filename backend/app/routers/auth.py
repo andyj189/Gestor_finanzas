@@ -13,7 +13,14 @@ from app.core.security import (
 )
 from app.database.connection import get_db
 from app.models.user import User
-from app.schemas.user import Token, UserCreate, UserLogin, UserRead
+from app.schemas.user import (
+    PasswordUpdate,
+    Token,
+    UserCreate,
+    UserLogin,
+    UserRead,
+    UserUpdate,
+)
 
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -102,3 +109,50 @@ def get_current_user(
 @router.get("/me", response_model=UserRead)
 def get_profile(current_user: User = Depends(get_current_user)) -> User:
     return current_user
+
+
+@router.put("/me", response_model=UserRead)
+def update_profile(
+    payload: UserUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> User:
+    email = str(payload.email).lower()
+    duplicate = db.scalar(
+        select(User).where(User.email == email, User.id != current_user.id)
+    )
+    if duplicate:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="El correo electrónico ya está registrado",
+        )
+
+    current_user.name = payload.name.strip()
+    current_user.email = email
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="El correo electrónico ya está registrado",
+        )
+    db.refresh(current_user)
+    return current_user
+
+
+@router.put("/password")
+def change_password(
+    payload: PasswordUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict[str, str]:
+    if not verify_password(payload.current_password, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="La contraseña actual no es correcta",
+        )
+
+    current_user.password_hash = get_password_hash(payload.new_password)
+    db.commit()
+    return {"message": "Contraseña actualizada correctamente"}

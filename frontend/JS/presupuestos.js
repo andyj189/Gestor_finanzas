@@ -154,6 +154,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
     isSaving = true;
     submitButton.disabled = true;
+    submitButton.textContent = 'Guardando...';
     try {
       if (editingBudgetId) {
         await updateBudgetApi(editingBudgetId, payload);
@@ -169,6 +170,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     } finally {
       isSaving = false;
       submitButton.disabled = false;
+      submitButton.textContent = editingBudgetId
+        ? 'Guardar cambios'
+        : 'Guardar presupuesto';
     }
   });
 

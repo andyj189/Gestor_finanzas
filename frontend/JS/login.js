@@ -3,6 +3,46 @@ const registerTab = document.getElementById('registerTab');
 const loginForm = document.getElementById('loginForm');
 const registerForm = document.getElementById('registerForm');
 const loginMessage = document.getElementById('loginMessage');
+const backendStatus = document.getElementById('backendStatus');
+let backendCheckInProgress = false;
+
+async function checkBackendStatus() {
+  if (!backendStatus || backendCheckInProgress) return;
+  backendCheckInProgress = true;
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 5000);
+
+  try {
+    const response = await fetch('http://127.0.0.1:8000/health', {
+      signal: controller.signal,
+      cache: 'no-store',
+    });
+    if (response.status === 503) {
+      backendStatus.textContent = 'Base de datos no disponible';
+      backendStatus.className = 'small text-danger mb-3';
+      return;
+    }
+    if (!response.ok) throw new Error('Respuesta inválida');
+
+    const health = await response.json();
+    if (health.database !== 'connected') throw new Error('Base de datos no confirmada');
+    backendStatus.textContent = 'Servidor y base de datos conectados';
+    backendStatus.className = 'small text-success mb-3';
+  } catch (error) {
+    backendStatus.textContent = 'No se pudo verificar el servidor o la base de datos';
+    backendStatus.className = 'small text-danger mb-3';
+  } finally {
+    window.clearTimeout(timeoutId);
+    backendCheckInProgress = false;
+  }
+}
+
+checkBackendStatus();
+window.setInterval(checkBackendStatus, 15000);
+window.addEventListener('online', checkBackendStatus);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkBackendStatus();
+});
 
 function showMessage(element, message, type = 'success') {
   element.className = `alert alert-${type} py-2 mb-3`;
@@ -56,6 +96,9 @@ async function registerUser(event) {
     return;
   }
 
+  const submitButton = registerForm.querySelector('[type="submit"]');
+  submitButton.disabled = true;
+  submitButton.textContent = 'Creando cuenta...';
   try {
     await registerUserApi({ name, email, password });
     registerForm.reset();
@@ -63,6 +106,9 @@ async function registerUser(event) {
     showMessage(loginMessage, 'Cuenta creada correctamente. Ya puedes iniciar sesión.', 'success');
   } catch (error) {
     showMessage(loginMessage, error.message, 'danger');
+  } finally {
+    submitButton.disabled = false;
+    submitButton.innerHTML = '<i class="bi bi-person-plus"></i> Crear cuenta';
   }
 }
 
@@ -82,6 +128,9 @@ async function handleLogin(event) {
     return;
   }
 
+  const submitButton = loginForm.querySelector('[type="submit"]');
+  submitButton.disabled = true;
+  submitButton.textContent = 'Iniciando sesión...';
   try {
     const token = await loginUserApi({ email, password });
     setAuthToken(token.access_token);
@@ -92,6 +141,9 @@ async function handleLogin(event) {
   } catch (error) {
     clearAuthToken();
     showMessage(loginMessage, error.message, 'danger');
+  } finally {
+    submitButton.disabled = false;
+    submitButton.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> Iniciar Sesión';
   }
 }
 
