@@ -114,7 +114,8 @@ main[class^="contenedor-"] {
 
 button,
 input,
-select {
+select,
+textarea {
     font: inherit;
 }
 
@@ -136,7 +137,8 @@ button:hover {
 }
 
 input,
-select {
+select,
+textarea {
     width: 100%;
     min-width: 220px;
     border-radius: 16px;
@@ -148,7 +150,8 @@ select {
 }
 
 input:focus,
-select:focus {
+select:focus,
+textarea:focus {
     outline: 2px solid rgba(99, 102, 241, 0.55);
     outline-offset: 2px;
 }
@@ -234,7 +237,8 @@ tbody td {
 }
 
 .modal-contenido input,
-.modal-contenido select {
+.modal-contenido select,
+.modal-contenido textarea {
     width: 100%;
 }
 

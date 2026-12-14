@@ -64,6 +64,8 @@ def update_user_goal(
         return update_goal(db, current_user.id, goal_id, payload)
     except LookupError as error:
         raise HTTPException(status_code=404, detail=str(error))
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error))
 
 
 @router.delete("/{goal_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -76,6 +78,8 @@ def delete_user_goal(
         delete_goal(db, current_user.id, goal_id)
     except LookupError as error:
         raise HTTPException(status_code=404, detail=str(error))
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error))
 
 
 @router.post("/{goal_id}/contributions", response_model=dict)

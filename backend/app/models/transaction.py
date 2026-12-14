@@ -41,7 +41,6 @@ class Transaction(Base):
     type: Mapped[str] = mapped_column(String(10), nullable=False)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2, asdecimal=True), nullable=False)
     description: Mapped[str] = mapped_column(String(255), nullable=False, default="")
-    transaction_date: Mapped[date] = mapped_column(Date, nullable=False)
     payment_method: Mapped[str] = mapped_column(
         String(30),
         nullable=False,
@@ -54,6 +53,7 @@ class Transaction(Base):
         default="",
         server_default=text("''"),
     )
+    transaction_date: Mapped[date] = mapped_column(Date, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,

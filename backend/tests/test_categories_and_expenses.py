@@ -3,11 +3,12 @@ from datetime import date
 from decimal import Decimal
 
 from fastapi import HTTPException
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.database.base import Base
+from app.models.budget import Budget
 from app.models.category import Category
 from app.models.transaction import Transaction
 from app.models.user import User
@@ -149,12 +150,13 @@ class CategoryAndExpenseTests(unittest.TestCase):
 
     def test_category_with_budget_is_deactivated_and_cannot_change_type(self) -> None:
         category = self.create_custom_category()
-        self.db.execute(
-            text("CREATE TABLE budgets (id INTEGER PRIMARY KEY, category_id INTEGER)")
-        )
-        self.db.execute(
-            text("INSERT INTO budgets (category_id) VALUES (:category_id)"),
-            {"category_id": category.id},
+        self.db.add(
+            Budget(
+                user_id=self.user.id,
+                category_id=category.id,
+                month_start=date(2026, 12, 1),
+                amount=Decimal("100.00"),
+            )
         )
         self.db.commit()
 

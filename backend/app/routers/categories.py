@@ -5,6 +5,7 @@ from sqlalchemy import inspect, or_, select, text
 from sqlalchemy.orm import Session
 
 from app.database.connection import get_db
+from app.models.budget import Budget
 from app.models.category import Category
 from app.models.transaction import Transaction
 from app.models.user import User
@@ -148,6 +149,19 @@ def update_category(
 
     new_name = payload.name if payload.name is not None else category.name
     new_type = payload.type if payload.type is not None else category.type
+    if new_type != category.type:
+        linked_transaction = db.scalar(
+            select(Transaction.id).where(Transaction.category_id == category_id).limit(1)
+        )
+        linked_budget = db.scalar(
+            select(Budget.id).where(Budget.category_id == category_id).limit(1)
+        )
+        if linked_transaction is not None or linked_budget is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="No se puede cambiar el tipo de una categoría con movimientos o presupuestos asociados",
+            )
+
     duplicate = db.scalar(
         select(Category).where(
             Category.id != category_id,

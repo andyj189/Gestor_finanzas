@@ -13,6 +13,7 @@ def validate_category(
     user_id: int,
     category_id: int,
     transaction_type: str,
+    allow_inactive: bool = False,
 ) -> Category:
     category = db.scalar(
         select(Category).where(
@@ -22,7 +23,7 @@ def validate_category(
     )
     if category is None:
         raise LookupError("Categoría no encontrada")
-    if not category.is_active:
+    if not category.is_active and not allow_inactive:
         raise ValueError("La categoría está inactiva")
     if category.type != transaction_type:
         raise ValueError("El tipo no coincide con la categoría")
@@ -41,9 +42,9 @@ def create_transaction(
         type=payload.type,
         amount=payload.amount,
         description=payload.description,
-        transaction_date=payload.transaction_date,
         payment_method=payload.payment_method,
         notes=payload.notes,
+        transaction_date=payload.transaction_date,
     )
     db.add(transaction)
     db.commit()
@@ -112,8 +113,13 @@ def update_transaction(
         else transaction.category_id
     )
     new_type = payload.type if payload.type is not None else transaction.type
-    if new_category_id != transaction.category_id or new_type != transaction.type:
-        validate_category(db, user_id, new_category_id, new_type)
+    validate_category(
+        db,
+        user_id,
+        new_category_id,
+        new_type,
+        allow_inactive=new_category_id == transaction.category_id,
+    )
 
     if payload.category_id is not None:
         transaction.category_id = payload.category_id
@@ -123,12 +129,12 @@ def update_transaction(
         transaction.amount = payload.amount
     if payload.description is not None:
         transaction.description = payload.description
-    if payload.transaction_date is not None:
-        transaction.transaction_date = payload.transaction_date
     if payload.payment_method is not None:
         transaction.payment_method = payload.payment_method
     if payload.notes is not None:
         transaction.notes = payload.notes
+    if payload.transaction_date is not None:
+        transaction.transaction_date = payload.transaction_date
 
     db.commit()
     db.refresh(transaction)
