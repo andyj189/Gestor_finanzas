@@ -244,6 +244,72 @@ async function getDashboardSummaryApi(params = {}) {
   return apiRequest(`/api/dashboard/summary${suffix}`);
 }
 
+async function downloadReportApi(format, params = {}) {
+  const paths = {
+    excel: '/api/dashboard/reports/excel',
+    pdf: '/api/dashboard/reports/pdf',
+  };
+  const path = paths[format];
+  if (!path) {
+    throw new Error('Formato de reporte no válido.');
+  }
+
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      query.set(key, String(value));
+    }
+  });
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+  const headers = new Headers();
+  const token = getAuthToken();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}${suffix}`, { headers });
+  } catch (error) {
+    const networkError = new Error(
+      'No se pudo conectar con el servidor. Verifica que el backend esté activo.',
+    );
+    networkError.status = 0;
+    throw networkError;
+  }
+
+  if (!response.ok) {
+    let payload = null;
+    try {
+      payload = await response.json();
+    } catch (error) {
+      payload = null;
+    }
+    const message = typeof payload?.detail === 'string'
+      ? payload.detail
+      : 'No se pudo descargar el reporte.';
+    const downloadError = new Error(message);
+    downloadError.status = response.status;
+    throw downloadError;
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get('Content-Disposition') || '';
+  const extension = format === 'excel' ? 'xlsx' : 'pdf';
+  const periodSuffix = params.date_from && params.date_to
+    ? `_${params.date_from}_${params.date_to}`
+    : '';
+  const filename = disposition.match(/filename="([^"]+)"/)?.[1]
+    || `financeflow_reporte${periodSuffix}.${extension}`;
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  return filename;
+}
+
 async function getGoalsApi() {
   return apiRequest('/api/goals');
 }

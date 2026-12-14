@@ -9,79 +9,123 @@
     <link rel="stylesheet" href="../CSS/dashboard.css">
     <link rel="stylesheet" href="../CSS/components.css">
     <link rel="stylesheet" href="../CSS/theme.css?v=professional">
+    <link rel="stylesheet" href="../CSS/reportes.css">
 </head>
 <body>
-    <div class="container py-5">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h1 class="fw-bold">Reportes</h1>
-                <p class="text-muted mb-0">Resumen de tus finanzas</p>
+    <main class="report-shell">
+        <header class="report-header">
+            <div class="report-intro">
+                <p class="report-eyebrow">ANÁLISIS FINANCIERO</p>
+                <h1>Reportes</h1>
+                <p>Un resumen claro de tus ingresos, gastos y objetivos.</p>
+                <p id="reportPeriodLabel" class="report-period-label">Cargando periodo...</p>
             </div>
 
-            <div class="dashboard-filters mb-4">
+            <div class="report-toolbar">
                 <label for="reportPeriod">Periodo
-                    <select id="reportPeriod" class="form-select">
+                    <select id="reportPeriod">
                         <option value="month">Este mes</option>
                         <option value="today">Hoy</option>
                         <option value="week">Esta semana</option>
                         <option value="three-months">Últimos tres meses</option>
                         <option value="year">Este año</option>
+                        <option value="custom">Rango personalizado</option>
                     </select>
                 </label>
+                <button id="reportRefresh" class="report-button report-button-secondary" type="button">
+                    <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Actualizar
+                </button>
+                <button id="downloadExcel" class="report-button report-button-excel" type="button">
+                    <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Excel
+                </button>
+                <button id="downloadPdf" class="report-button report-button-pdf" type="button">
+                    <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> PDF
+                </button>
+                <a href="Dashboard.html" class="report-button report-button-secondary">
+                    <i class="bi bi-grid-1x2" aria-hidden="true"></i> Dashboard
+                </a>
+                <div id="reportCustomRange" class="report-custom-range">
+                    <label for="reportDateFrom">Desde
+                        <input id="reportDateFrom" type="date">
+                    </label>
+                    <label for="reportDateTo">Hasta
+                        <input id="reportDateTo" type="date">
+                    </label>
+                    <button id="reportApplyRange" class="report-button report-button-secondary" type="button">
+                        Aplicar rango
+                    </button>
+                </div>
             </div>
-            <a href="Dashboard.html" class="btn btn-outline-primary">Volver al dashboard</a>
-        </div>
+        </header>
 
-        <div class="row g-4" id="reportCards">
-            <div class="col-md-3">
-                <div class="card shadow-sm border-0 h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted">Ingresos</h6>
-                        <h3 id="reportIngresos">S/ 0.00</h3>
-                    </div>
+        <p id="reportStatus" class="report-status" role="status" aria-live="polite">
+            Cargando información del periodo...
+        </p>
 
-                    <div class="row g-4 mt-1">
-                        <div class="col-lg-6">
-                            <div class="dashboard-panel h-100">
-                                <h2>Gastos por categoría</h2>
-                                <div id="reportExpenseCategories" class="dashboard-chart"></div>
-                            </div>
-                        </div>
-                        <div class="col-lg-6">
-                            <div class="dashboard-panel h-100">
-                                <h2>Evolución mensual</h2>
-                                <div id="reportEvolution" class="dashboard-chart"></div>
-                            </div>
-                        </div>
+        <section class="report-metrics" aria-label="Indicadores del periodo">
+            <article class="report-metric report-metric-income">
+                <div class="report-metric-icon"><i class="bi bi-arrow-down-left" aria-hidden="true"></i></div>
+                <p>Ingresos</p>
+                <h2 id="reportIngresos">S/ 0.00</h2>
+                <small>Dinero recibido</small>
+            </article>
+            <article class="report-metric report-metric-expense">
+                <div class="report-metric-icon"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></div>
+                <p>Gastos</p>
+                <h2 id="reportGastos">S/ 0.00</h2>
+                <small>Dinero utilizado</small>
+            </article>
+            <article class="report-metric report-metric-savings">
+                <div class="report-metric-icon"><i class="bi bi-piggy-bank" aria-hidden="true"></i></div>
+                <p>Ahorro</p>
+                <h2 id="reportAhorro">S/ 0.00</h2>
+                <small>Aportes del periodo</small>
+            </article>
+            <article class="report-metric report-metric-balance">
+                <div class="report-metric-icon"><i class="bi bi-wallet2" aria-hidden="true"></i></div>
+                <p>Balance</p>
+                <h2 id="reportSaldo">S/ 0.00</h2>
+                <small>Ingresos menos gastos</small>
+            </article>
+        </section>
+
+        <section class="report-grid" aria-label="Detalle del reporte">
+            <article class="report-panel">
+                <div class="report-panel-heading">
+                    <div>
+                        <h2>Gastos por categoría</h2>
+                        <p>Distribución de tus gastos en el periodo.</p>
                     </div>
+                    <i class="bi bi-pie-chart" aria-hidden="true"></i>
                 </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card shadow-sm border-0 h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted">Gastos</h6>
-                        <h3 id="reportGastos">S/ 0.00</h3>
+                <div id="reportExpenseCategories" class="report-category-list"></div>
+            </article>
+            <article class="report-panel">
+                <div class="report-panel-heading">
+                    <div>
+                        <h2>Evolución mensual</h2>
+                        <p>Compara ingresos y gastos mes a mes.</p>
                     </div>
+                    <i class="bi bi-graph-up" aria-hidden="true"></i>
                 </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card shadow-sm border-0 h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted">Ahorro</h6>
-                        <h3 id="reportAhorro">S/ 0.00</h3>
+                <div class="report-evolution-legend">
+                    <span><i class="is-income" aria-hidden="true"></i> Ingresos</span>
+                    <span><i class="is-expense" aria-hidden="true"></i> Gastos</span>
+                </div>
+                <div id="reportEvolution" class="report-evolution-list"></div>
+            </article>
+            <article class="report-panel report-goals-panel">
+                <div class="report-panel-heading">
+                    <div>
+                        <h2>Progreso de metas</h2>
+                        <p>Avance acumulado de tus objetivos de ahorro.</p>
                     </div>
+                    <a href="metas.html">Gestionar metas <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
                 </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card shadow-sm border-0 h-100">
-                    <div class="card-body">
-                        <h6 class="text-muted">Saldo</h6>
-                        <h3 id="reportSaldo">S/ 0.00</h3>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+                <div id="reportGoals" class="report-goals-list"></div>
+            </article>
+        </section>
+    </main>
 
     <script src="../JS/data.js"></script>
     <script src="../JS/api.js"></script>

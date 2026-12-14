@@ -89,6 +89,56 @@ document.addEventListener('DOMContentLoaded', async () => {
     element.classList.add(isGood ? 'is-positive' : 'is-negative');
   }
 
+  function renderDashboardGoals(goals) {
+    const container = document.getElementById('dashboardGoals');
+    container.replaceChildren();
+    if (goals.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'dashboard-empty';
+      empty.textContent = 'Aún no tienes metas. Crea una para seguir tu progreso de ahorro.';
+      container.appendChild(empty);
+      return;
+    }
+
+    goals.slice(0, 4).forEach((goal) => {
+      const percentage = Math.min(Number(goal.progress_percentage) || 0, 100);
+      const item = document.createElement('article');
+      item.className = 'dashboard-goal-item';
+
+      const heading = document.createElement('div');
+      heading.className = 'dashboard-goal-heading';
+      const name = document.createElement('h3');
+      name.textContent = goal.name;
+      const state = document.createElement('span');
+      state.className = `dashboard-goal-state${goal.completed ? ' is-complete' : ''}`;
+      state.textContent = goal.completed ? 'Completada' : `${percentage.toFixed(0)}%`;
+      heading.append(name, state);
+
+      const amounts = document.createElement('p');
+      amounts.className = 'dashboard-goal-amounts';
+      amounts.textContent = `${formatMoney(Number(goal.current_amount))} de ${formatMoney(Number(goal.target_amount))}`;
+
+      const progress = document.createElement('div');
+      progress.className = 'dashboard-goal-progress';
+      progress.setAttribute('role', 'progressbar');
+      progress.setAttribute('aria-label', `Avance de ${goal.name}`);
+      progress.setAttribute('aria-valuemin', '0');
+      progress.setAttribute('aria-valuemax', '100');
+      progress.setAttribute('aria-valuenow', String(percentage));
+      const bar = document.createElement('span');
+      bar.style.width = `${percentage}%`;
+      progress.appendChild(bar);
+
+      item.append(heading, amounts, progress);
+      if (goal.deadline) {
+        const deadline = document.createElement('small');
+        deadline.textContent = `Fecha límite: ${goal.deadline}`;
+        item.appendChild(deadline);
+      }
+      container.appendChild(item);
+    });
+  }
+
   function createSvgElement(tagName, attributes = {}) {
     const element = document.createElementNS('http://www.w3.org/2000/svg', tagName);
     Object.entries(attributes).forEach(([name, value]) => {
@@ -645,7 +695,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     showTableMessage('Cargando movimientos...');
 
     try {
-      const [summaryResult, movementResult, categoryResult] = await Promise.allSettled([
+      const [summaryResult, movementResult, categoryResult, goalsResult] = await Promise.allSettled([
         getDashboardSummaryApi(dates),
         getTransactionsApi({
           date_from: dates.date_from,
@@ -654,6 +704,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           limit: 20,
         }),
         getCategoriesApi('', true),
+        getGoalsApi(),
       ]);
       if (summaryResult.status === 'rejected') {
         throw summaryResult.reason;
@@ -675,6 +726,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (movementResult.status === 'fulfilled') {
           renderRecentMovements(movementResult.value.items);
         }
+      }
+      if (goalsResult.status === 'fulfilled') {
+        renderDashboardGoals(goalsResult.value);
+      } else {
+        const goalsContainer = document.getElementById('dashboardGoals');
+        goalsContainer.textContent = `No se pudieron cargar las metas: ${goalsResult.reason.message}`;
+        showAppToast(goalsResult.reason.message, 'error');
       }
     } catch (error) {
       status.textContent = `No se pudo cargar el Dashboard: ${error.message}`;
@@ -741,10 +799,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (document.visibilityState === 'visible') scheduleRefresh();
   });
   if (typeof BroadcastChannel !== 'undefined') {
-    const transactionChannel = new BroadcastChannel('financeflow-transactions');
-    transactionChannel.addEventListener('message', scheduleRefresh);
-    const categoryChannel = new BroadcastChannel('financeflow-categories');
-    categoryChannel.addEventListener('message', scheduleRefresh);
+    ['transactions', 'categories', 'budgets', 'goals'].forEach((eventName) => {
+      const channel = new BroadcastChannel(`financeflow-${eventName}`);
+      channel.addEventListener('message', scheduleRefresh);
+    });
   }
 
   window.updateDashboardValues = loadDashboard;

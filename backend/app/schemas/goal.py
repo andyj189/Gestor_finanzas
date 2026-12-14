@@ -12,12 +12,33 @@ class GoalCreate(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     description: str = Field(default="", max_length=255)
     target_amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    initial_amount: Decimal = Field(
+        default=Decimal("0.00"),
+        ge=0,
+        max_digits=12,
+        decimal_places=2,
+    )
+    initial_contribution_date: date | None = None
     deadline: date | None = None
 
-    @field_validator("name", "description")
+    @field_validator("name")
     @classmethod
-    def clean_text(cls, value: str) -> str:
+    def clean_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("El nombre debe tener al menos 2 caracteres")
+        return cleaned
+
+    @field_validator("description")
+    @classmethod
+    def clean_description(cls, value: str) -> str:
         return value.strip()
+
+    @model_validator(mode="after")
+    def initial_savings_must_fit_target(self) -> Self:
+        if self.initial_amount > self.target_amount:
+            raise ValueError("El ahorro inicial no puede superar el objetivo")
+        return self
 
 
 class GoalUpdate(BaseModel):
@@ -26,9 +47,19 @@ class GoalUpdate(BaseModel):
     target_amount: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
     deadline: date | None = None
 
-    @field_validator("name", "description")
+    @field_validator("name")
     @classmethod
-    def clean_text(cls, value: str | None) -> str | None:
+    def clean_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("El nombre debe tener al menos 2 caracteres")
+        return cleaned
+
+    @field_validator("description")
+    @classmethod
+    def clean_description(cls, value: str | None) -> str | None:
         return value.strip() if value is not None else None
 
     @model_validator(mode="after")
