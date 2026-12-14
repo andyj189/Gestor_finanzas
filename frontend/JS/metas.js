@@ -75,6 +75,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   function resetGoalForm() {
     formMeta.reset();
     editingGoalId = null;
+    document.getElementById('ahorradoMeta').disabled = false;
+    document.getElementById('tituloMeta').textContent = 'Nueva Meta';
     formMeta.querySelector('[type="submit"]').textContent = 'Guardar';
   }
 
@@ -83,13 +85,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (goal) {
       editingGoalId = goal.id;
       document.getElementById('nombreMeta').value = goal.name;
+      document.getElementById('descripcionMeta').value = goal.description || '';
       document.getElementById('montoMeta').value = goal.target_amount;
       document.getElementById('ahorradoMeta').value = 0;
       document.getElementById('ahorradoMeta').disabled = true;
       document.getElementById('fechaLimite').value = goal.deadline || '';
+      document.getElementById('tituloMeta').textContent = 'Editar Meta';
       formMeta.querySelector('[type="submit"]').textContent = 'Guardar cambios';
     } else {
-      document.getElementById('ahorradoMeta').disabled = false;
       document.getElementById('fechaLimite').value = '';
     }
     setModal(modalMeta, true);
@@ -106,12 +109,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const payload = {
       name: document.getElementById('nombreMeta').value.trim(),
-      description: '',
+      description: document.getElementById('descripcionMeta').value.trim(),
       target_amount: document.getElementById('montoMeta').value,
       deadline: document.getElementById('fechaLimite').value || null,
     };
     const submitButton = formMeta.querySelector('[type="submit"]');
-    const initialSaved = Number(document.getElementById('ahorradoMeta').value || 0);
 
     isSaving = true;
     submitButton.disabled = true;
@@ -121,14 +123,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         await updateGoalApi(editingGoalId, payload);
         showAppToast('Meta actualizada correctamente.');
       } else {
-        const goal = await createGoalApi(payload);
-        if (initialSaved > 0) {
-          await addGoalContributionApi(goal.id, {
-            amount: initialSaved,
-            contribution_date: getLocalDateString(),
-            description: 'Ahorro inicial',
-          });
-        }
+        await createGoalApi({
+          ...payload,
+          initial_amount: document.getElementById('ahorradoMeta').value || '0',
+          initial_contribution_date: getLocalDateString(),
+        });
         showAppToast('Meta creada correctamente.');
       }
       closeGoalForm();

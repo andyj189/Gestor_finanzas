@@ -1,3 +1,5 @@
+from datetime import date
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -15,11 +17,25 @@ def create_goal(db: Session, user_id: int, payload: GoalCreate) -> Goal:
         name=payload.name.strip(),
         description=payload.description.strip(),
         target_amount=payload.target_amount,
-        current_amount=0,
+        current_amount=payload.initial_amount,
         deadline=payload.deadline,
-        status="activa",
+        status=(
+            "completada"
+            if payload.initial_amount == payload.target_amount
+            else "activa"
+        ),
     )
     db.add(goal)
+    if payload.initial_amount > 0:
+        db.flush()
+        db.add(
+            GoalContribution(
+                goal_id=goal.id,
+                amount=payload.initial_amount,
+                contribution_date=payload.initial_contribution_date or date.today(),
+                description="Ahorro inicial",
+            )
+        )
     db.commit()
     db.refresh(goal)
     return goal

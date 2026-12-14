@@ -26,6 +26,8 @@ python -m http.server 5500 --bind 127.0.0.1 --directory .\frontend
 
 Abre `http://127.0.0.1:5500/HTML/login.html`. El backend acepta ese origen local mediante la configuración CORS predeterminada.
 
+El dashboard muestra el avance de las metas de ahorro. En Reportes puedes filtrar por periodo y descargar el resumen en Excel o PDF.
+
 ## Comprobaciones
 
 ```powershell

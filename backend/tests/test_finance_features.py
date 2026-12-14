@@ -1,9 +1,11 @@
 import unittest
 from datetime import date
 from decimal import Decimal
+from io import BytesIO
 import tempfile
 from pathlib import Path
 
+from openpyxl import load_workbook
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
@@ -20,6 +22,7 @@ from app.schemas.user import PasswordUpdate, UserUpdate
 from app.schemas.transaction import TransactionCreate, TransactionUpdate
 from app.core.security import get_password_hash, verify_password
 from app.routers.auth import change_password, update_profile
+from app.routers.dashboard import export_excel_report, export_pdf_report
 from app.routers.categories import (
     create_category,
     delete_category,
@@ -36,6 +39,7 @@ from app.services.goal_service import (
     delete_goal,
     update_goal,
 )
+from app.services.report_export_service import build_excel_report, build_pdf_report
 from app.services.dashboard_service import dashboard_summary
 from app.services.transaction_service import (
     create_transaction,
@@ -486,6 +490,92 @@ class FinanceFeatureTests(unittest.TestCase):
         delete_goal(self.session, self.owner.id, goal.id)
         self.assertIsNone(self.session.get(Goal, goal.id))
 
+    def test_goal_initial_savings_is_recorded_for_period_reports(self) -> None:
+        goal = create_goal(
+            self.session,
+            self.owner.id,
+            GoalCreate(
+                name="Fondo de emergencia",
+                target_amount=Decimal("500.00"),
+                initial_amount=Decimal("125.00"),
+                initial_contribution_date=date(2026, 4, 10),
+            ),
+        )
+
+        self.assertEqual(goal.current_amount, Decimal("125.00"))
+        self.assertEqual(goal.status, "activa")
+        result = dashboard_summary(
+            self.session,
+            self.owner.id,
+            date_from=date(2026, 4, 1),
+            date_to=date(2026, 4, 30),
+        )
+        outside_period = dashboard_summary(
+            self.session,
+            self.owner.id,
+            date_from=date(2026, 5, 1),
+            date_to=date(2026, 5, 31),
+        )
+        self.assertEqual(result["allocation"]["savings"], "125.00")
+        self.assertEqual(outside_period["allocation"]["savings"], "0.00")
+
+    def test_goal_initial_savings_cannot_exceed_target(self) -> None:
+        with self.assertRaises(ValueError):
+            GoalCreate(
+                name="Fondo de emergencia",
+                target_amount=Decimal("100.00"),
+                initial_amount=Decimal("100.01"),
+            )
+
+    def test_report_exports_include_period_totals_and_savings_goals(self) -> None:
+        goal = create_goal(
+            self.session,
+            self.owner.id,
+            GoalCreate(
+                name="Viaje",
+                target_amount=Decimal("1000.00"),
+                initial_amount=Decimal("250.00"),
+                initial_contribution_date=date(2026, 4, 10),
+            ),
+        )
+        summary = dashboard_summary(
+            self.session,
+            self.owner.id,
+            date_from=date(2026, 4, 1),
+            date_to=date(2026, 4, 30),
+        )
+
+        excel = build_excel_report(summary, [goal])
+        workbook = load_workbook(BytesIO(excel), read_only=True, data_only=True)
+        self.assertEqual(
+            workbook.sheetnames,
+            ["Resumen", "Gastos por categoría", "Evolución", "Metas de ahorro"],
+        )
+        self.assertEqual(workbook["Resumen"]["B7"].value, Decimal("250.00"))
+        self.assertEqual(workbook["Metas de ahorro"]["A2"].value, "Viaje")
+        workbook.close()
+
+        pdf = build_pdf_report(summary, [goal])
+        self.assertTrue(pdf.startswith(b"%PDF-"))
+        self.assertGreater(len(pdf), 1000)
+
+        excel_response = export_excel_report(
+            date_from=date(2026, 4, 1),
+            date_to=date(2026, 4, 30),
+            period="custom",
+            db=self.session,
+            current_user=self.owner,
+        )
+        pdf_response = export_pdf_report(
+            date_from=date(2026, 4, 1),
+            date_to=date(2026, 4, 30),
+            period="custom",
+            db=self.session,
+            current_user=self.owner,
+        )
+        self.assertIn(".xlsx", excel_response.headers["content-disposition"])
+        self.assertEqual(pdf_response.media_type, "application/pdf")
+
     def test_dashboard_allocation_counts_expenses_savings_and_available(self) -> None:
         income_category = Category(
             user_id=self.owner.id,
@@ -529,7 +619,14 @@ class FinanceFeatureTests(unittest.TestCase):
                 contribution_date=date(2026, 4, 7),
                 description="Ahorro mensual",
             ),
+            GoalContribution(
+                goal_id=goal.id,
+                amount=Decimal("50.00"),
+                contribution_date=date(2026, 3, 7),
+                description="Ahorro anterior",
+            ),
         ))
+        goal.current_amount = Decimal("150.00")
         self.session.commit()
 
         result = dashboard_summary(
@@ -545,7 +642,7 @@ class FinanceFeatureTests(unittest.TestCase):
             "savings": "100.00",
             "available": "600.00",
         })
-        self.assertEqual(result["available_balance"], "600.00")
+        self.assertEqual(result["available_balance"], "550.00")
 
     def test_dashboard_shows_monthly_category_budget_percentage_and_remaining(self) -> None:
         today = date.today()
